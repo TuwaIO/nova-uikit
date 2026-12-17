@@ -133,6 +133,28 @@ describe('the pixel look of the parts that move', () => {
     expect(crossDisc[0].props.fill).toBe('currentColor');
   });
 
+  // A square for each pixel is for a mark that assembles. A list of results drew them for marks that never move too: 146
+  // elements a mark, three quarters of the markup of a page
+  it('draws a mark that stands still as one shape of the same pixels', () => {
+    presence.initial = undefined;
+    for (const Mark of [DrawnCheck, DrawnCross]) {
+      for (const variant of ['plain', 'disc'] as const) {
+        const moving = set(
+          cellsDrawn(h(Mark, { variant }), 'tuwa-drawn-px').map(({ props }) => props as unknown as Cell),
+        );
+        const [svg, ...shapes] = elements(h(Mark, { variant, still: true })).filter(
+          ({ type }) => typeof type === 'string',
+        );
+        expect(svg.props).toMatchObject({ viewBox: '0 0 16 16', shapeRendering: 'crispEdges', 'aria-hidden': 'true' });
+        expect(svg.props['data-motion']).toBeUndefined();
+        expect(shapes.map(({ type, props }) => [type, props.fill])).toEqual([['path', 'currentColor']]);
+        expect(pixelsOfPath(shapes[0].props.d)).toEqual(moving);
+        // The mark after it assembles from its pixels all the same (`MorphIcon`)
+        expect(set(cellsOfShapes([{ d: String(shapes[0].props.d) }]))).toEqual(moving);
+      }
+    }
+  });
+
   it('pairs the pixels of a result mark with the pixels of the mark before it', () => {
     const loaderShapes = [
       { x: 6, y: 1, width: 4, height: 1 },
