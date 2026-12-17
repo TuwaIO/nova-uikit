@@ -144,7 +144,7 @@ export type NovaConnectLabels = {
   pulsarAdapterRequired: string;
   /** Text shown in the transaction history without a Pulsar adapter */
   pulsarAdapterDescription: string;
-  /** Title of the network choice (default: `Select one of available network`) */
+  /** Title of the network choice (default: `Select one of the available networks`) */
   selectAvailableNetwork: string;
 
   // Get Wallet section - Onboarding content for new users without wallets

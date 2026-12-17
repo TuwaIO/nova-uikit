@@ -83,7 +83,7 @@ export const defaultLabels: NovaConnectLabels = {
   pulsarAdapterRequired: 'Pulsar Adapter Required',
   pulsarAdapterDescription:
     'Additional configuration is needed for viewing transactions in app. Please contact your admin.',
-  selectAvailableNetwork: 'Select one of available network',
+  selectAvailableNetwork: 'Select one of the available networks',
 
   // Get Wallet section - Onboarding content for new users without wallets
   startExploringWeb3: 'Start Exploring Web3',
