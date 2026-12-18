@@ -38,7 +38,7 @@ import {
 } from '../components';
 import { defaultLabels } from '../i18n/en';
 import { NovaTransactionsLabels } from '../i18n/types';
-import { closedToasts, rememberClosedToast } from '../utils/closedToasts';
+import { CLOSED_TOASTS_STORAGE_KEY, closedToasts, rememberClosedToast } from '../utils/closedToasts';
 import {
   isUserRejection,
   latestRecordOf,
@@ -50,6 +50,7 @@ import {
   toastStepFor,
 } from '../utils/replacement';
 import { txSoundsOf } from '../utils/txSounds';
+import { isTxOfWallet } from '../utils/txStatus';
 import { NovaTransactionsErrorContext, VALIDATION_ERROR_CONTAINER_ID } from './NovaTransactionsErrorContext';
 import { NovaTransactionsLabelsProvider, useOfferLabels } from './NovaTransactionsLabelsProvider';
 
@@ -181,6 +182,9 @@ export function NovaTransactionsProvider<T extends Transaction>({
   // The id of the toast of each operation, kept once seen: the first record of a chain may leave the pool before the last
   const toastIdsRef = useRef(new Map<string, string>());
   const walletsSeenRef = useRef(new Set<string>());
+  const prevWalletRef = useRef<string | undefined>(connectedWalletAddress);
+  // Toast ids dismissed programmatically (wallet switch/disconnect or cross-tab sync) so onClose does not write closedToasts
+  const programmaticDismissIdsRef = useRef(new Set<string>());
 
   const toastContainerId = 'nova-transactions';
 
@@ -319,6 +323,7 @@ export function NovaTransactionsProvider<T extends Transaction>({
           // Toasts here close by the cross alone. One whose transaction goes on waiting stays closed after a page load: it came
           // back each time, for a transaction a person had seen and put away. A change of its state opens it again
           onClose: () => {
+            if (programmaticDismissIdsRef.current.delete(toastId)) return;
             const pool = prevTransactionsRef.current;
             const current = pool[tx.txKey];
             const latest = current && latestRecordOf(current, pool);
@@ -394,15 +399,49 @@ export function NovaTransactionsProvider<T extends Transaction>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connectedWalletAddress]);
 
-  // Effect 2: Handles toast UPDATES when the connected wallet address change.
+  // Sync dismissed pending toasts across tabs via storage events on `nova-transactions:closedToasts`
   useEffect(() => {
-    // This ensures that visible toasts re-render to show/hide wallet-specific actions
-    // like "Speed Up", even for completed transactions.
+    if (typeof window === 'undefined' || !enabledFeatures.toasts) return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== CLOSED_TOASTS_STORAGE_KEY && event.key !== null) return;
+      const closed = closedToasts();
+      const pool = prevTransactionsRef.current;
+      Object.values(pool).forEach((tx) => {
+        if (successorOf(tx, pool) || !tx.pending) return;
+        const toastId = toastIdOf(tx, pool, toastIdsRef.current);
+        if ((closed.has(tx.txKey) || closed.has(toastId)) && toast.isActive(toastId, toastContainerId)) {
+          programmaticDismissIdsRef.current.add(toastId);
+          toast.dismiss({ id: toastId, containerId: toastContainerId });
+        }
+      });
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [enabledFeatures.toasts]);
+
+  // Effect 2: Handles toast UPDATES and DISMISSALS when the connected wallet address changes.
+  useEffect(() => {
+    const prevWallet = prevWalletRef.current;
+    prevWalletRef.current = connectedWalletAddress;
+    const switchedOrDisconnected = prevWallet !== undefined && prevWallet !== connectedWalletAddress;
+    if (switchedOrDisconnected && prevWallet) {
+      walletsSeenRef.current.delete(prevWallet);
+    }
+
+    // Dismiss active toasts belonging to the previous wallet on switch/disconnect, and re-render remaining toasts
+    // to show/hide wallet-specific actions like "Speed Up".
     Object.values(transactionsPool).forEach((tx) => {
+      if (successorOf(tx, transactionsPool)) return;
       const toastId = toastIdOf(tx, transactionsPool, toastIdsRef.current);
-      if (toast.isActive(toastId, toastContainerId) && !successorOf(tx, transactionsPool)) {
-        showOrUpdateToast(tx, toastId);
+      if (!toast.isActive(toastId, toastContainerId)) return;
+
+      if (switchedOrDisconnected && !isTxOfWallet(tx, connectedWalletAddress)) {
+        programmaticDismissIdsRef.current.add(toastId);
+        toast.dismiss({ id: toastId, containerId: toastContainerId });
+        return;
       }
+
+      showOrUpdateToast(tx, toastId);
     });
     // Not on the pool: Effect 1 has updated what changed, and each write updated every open toast again
     // eslint-disable-next-line react-hooks/exhaustive-deps

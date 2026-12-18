@@ -1303,10 +1303,18 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
     setRecentListState(filtered.slice(0, maxRecentConnections));
   }, [connections, maxRecentConnections]);
 
-  // Initial load and sync with connections changes
+  // Initial load and sync with connections changes and cross-tab recent wallet updates
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     updateRecentList();
+    if (typeof window === 'undefined') return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === recentlyConnectedConnectorsListHelpers.STORAGE_KEY) {
+        updateRecentList();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, [updateRecentList]);
 
   /**

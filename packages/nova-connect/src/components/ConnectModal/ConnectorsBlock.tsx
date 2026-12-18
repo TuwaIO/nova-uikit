@@ -12,7 +12,7 @@ import {
   recentlyConnectedConnectorsListHelpers,
   waitFor,
 } from '@tuwaio/orbit-core';
-import React, { ComponentType, forwardRef, memo, useCallback, useContext, useMemo, useRef } from 'react';
+import React, { ComponentType, forwardRef, memo, useCallback, useContext, useRef, useState } from 'react';
 
 import { useNovaConnectLabels } from '../../hooks/useNovaConnectLabels';
 import { SatelliteStoreContext, useSatelliteConnectStore } from '../../satellite';
@@ -482,13 +482,21 @@ export const ConnectorsBlock = memo(
       const store = useContext(SatelliteStoreContext);
 
       /**
-       * Memoized recent wallets data with proper type handling
+       * Recent wallets data, kept in sync across tabs via storage events
        */
-      const recentWallets = useMemo(() => {
-        const sortedConnectors = recentlyConnectedConnectorsListHelpers.getConnectorsSortedByTime();
-        // Take top 3 most recent
-        const top3Recent = sortedConnectors.slice(0, 3);
-        return top3Recent;
+      const [recentWallets, setRecentWallets] = useState<[ConnectorType, RecentlyConnectedConnectorData][]>(() =>
+        recentlyConnectedConnectorsListHelpers.getConnectorsSortedByTime().slice(0, 3),
+      );
+
+      React.useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onStorage = (event: StorageEvent) => {
+          if (event.key === null || event.key === recentlyConnectedConnectorsListHelpers.STORAGE_KEY) {
+            setRecentWallets(recentlyConnectedConnectorsListHelpers.getConnectorsSortedByTime().slice(0, 3));
+          }
+        };
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
       }, []);
 
       /**

@@ -1,3 +1,4 @@
+import { OrbitAdapter } from '@tuwaio/orbit-core';
 import { isValidElement, type ReactElement } from 'react';
 import { ToastContainer } from 'react-toastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +12,7 @@ import { VALIDATION_ERROR_CONTAINER_ID } from './NovaTransactionsErrorContext';
 const { toastMock } = vi.hoisted(() => ({
   toastMock: Object.assign(vi.fn(), {
     dismiss: vi.fn(),
-    isActive: vi.fn(() => false),
+    isActive: vi.fn<(id: string, containerId?: string) => boolean>(() => false),
     update: vi.fn(),
   }),
 }));
@@ -222,5 +223,83 @@ describe('wrappedExecuteTxAction pre-submit error handling', () => {
     });
     await expect(wrappedUndef()).rejects.toBeUndefined();
     expect(toastMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('cross-tab closedToasts sync and wallet-switch toast dismissal', () => {
+  const WALLET_A = '0x1111111111111111111111111111111111111111';
+  const WALLET_B = '0x2222222222222222222222222222222222222222';
+  const txA = {
+    txKey: '0xtxA',
+    adapter: OrbitAdapter.EVM,
+    from: WALLET_A,
+    pending: true,
+    type: 'TRANSFER',
+    chainId: 1,
+    connectorType: 'evm:metamask',
+    localTimestamp: 1,
+  };
+
+  function mountWith(props: Partial<Props>) {
+    render(
+      NovaTransactionsProvider as (props: Props) => unknown,
+      {
+        transactionsPool: { '0xtxA': txA } as never,
+        closeTxTrackedModal: () => undefined,
+        executeTxAction: async () => undefined,
+        ...props,
+      } as Props,
+    );
+  }
+
+  it('dismisses wallet A active toasts when switching to wallet B or disconnecting', () => {
+    toastMock.isActive.mockImplementation((id: string) => id === '0xtxA');
+
+    mountWith({ connectedWalletAddress: WALLET_A });
+    toastMock.dismiss.mockClear();
+
+    // Switch to wallet B -> wallet A's toast must be dismissed
+    mountWith({ connectedWalletAddress: WALLET_B });
+    expect(toastMock.dismiss).toHaveBeenCalledWith({ id: '0xtxA', containerId: 'nova-transactions' });
+
+    // Disconnect from wallet A directly -> wallet A's toast must be dismissed
+    unmount();
+    toastMock.dismiss.mockClear();
+    mountWith({ connectedWalletAddress: WALLET_A });
+    toastMock.dismiss.mockClear();
+    mountWith({ connectedWalletAddress: undefined });
+    expect(toastMock.dismiss).toHaveBeenCalledWith({ id: '0xtxA', containerId: 'nova-transactions' });
+  });
+
+  it('dismisses an active pending toast when another tab updates nova-transactions:closedToasts', () => {
+    const listeners = new Map<string, Set<(event: unknown) => void>>();
+    const storage = new Map<string, string>();
+    vi.stubGlobal('window', {
+      addEventListener: (type: string, cb: (event: unknown) => void) => {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)!.add(cb);
+      },
+      removeEventListener: (type: string, cb: (event: unknown) => void) => {
+        listeners.get(type)?.delete(cb);
+      },
+    });
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+    });
+
+    try {
+      toastMock.isActive.mockImplementation((id: string) => id === '0xtxA');
+      mountWith({ connectedWalletAddress: WALLET_A });
+      toastMock.dismiss.mockClear();
+
+      storage.set('nova-transactions:closedToasts', JSON.stringify(['0xtxA']));
+      listeners.get('storage')?.forEach((cb) => cb({ key: 'nova-transactions:closedToasts' }));
+
+      expect(toastMock.dismiss).toHaveBeenCalledWith({ id: '0xtxA', containerId: 'nova-transactions' });
+    } finally {
+      unmount();
+      vi.unstubAllGlobals();
+    }
   });
 });
