@@ -24,7 +24,7 @@ import {
   TransactionTracker,
 } from '@tuwaio/pulsar-core';
 import { motion, MotionProps } from 'framer-motion';
-import { ComponentPropsWithoutRef, ComponentType, ReactNode } from 'react';
+import { ComponentPropsWithoutRef, ComponentType, ReactNode, useRef, useState } from 'react';
 
 import { useNovaTransactionsError } from '../../providers/NovaTransactionsErrorContext';
 import { useLabels } from '../../providers/NovaTransactionsLabelsProvider';
@@ -37,7 +37,7 @@ import {
   refusedReplacementWords,
   runReplacement,
 } from '../../utils/replacement';
-import { progressOf, trackerGaveUp, txTitleSource } from '../../utils/txStatus';
+import { isTxOfWallet, progressOf, trackerGaveUp, txTitleSource } from '../../utils/txStatus';
 import {
   TxErrorBlock,
   TxErrorBlockClassNames,
@@ -75,6 +75,8 @@ export type TrackingTxModalFooterProps = {
   onCancel?: () => void;
   /** Whether the transaction is being submitted or is pending. */
   isProcessing?: boolean;
+  /** Whether a retry submission is currently in flight. */
+  isRetrying?: boolean;
   /** Whether the submission or the transaction failed. */
   isFailed?: boolean;
   /**
@@ -223,6 +225,9 @@ export function TrackingTxModal<T extends Transaction>({
 }: TrackingTxModalProps<T>) {
   const { showPreSubmitErrorToast } = useNovaTransactionsError();
   const { actions } = useLabels();
+  // Synchronous ref blocks rapid double-clicks before React commits `isRetrying` state or the store marks initializing.
+  const isRetryingRef = useRef(false);
+  const [isRetrying, setIsRetrying] = useState(false);
   const followedTx = initialTx?.lastTxKey ? transactionsPool[initialTx.lastTxKey] : undefined;
   // Another tab may have added the record of a speed-up first, and the store then does not move `lastTxKey` to it
   const activeTx = followedTx && latestRecordOf(followedTx, transactionsPool);
@@ -250,13 +255,15 @@ export function TrackingTxModal<T extends Transaction>({
   const foundAdapter = txToDisplay ? selectAdapterByKey({ adapterKey: txToDisplay.adapter, adapter }) : undefined;
 
   // A tracker that gave up says nothing about the chain, and a Retry there could send the operation a second time. Retry only
-  // what surely did not go through: a revert, or a refusal before sending.
+  // what surely did not go through: a revert, or a refusal before sending. For a recorded transaction, require the connected
+  // wallet to match the original sender so switching accounts cannot replay the action from another address.
   const canRetry = !!(
     isFailed &&
     !trackerGaveUp(activeTx) &&
     txToDisplay &&
     initialTx?.actionFunction &&
     typeof foundAdapter?.retryTxAction === 'function' &&
+    (!activeTx || isTxOfWallet(activeTx, connectedWalletAddress)) &&
     executeTxAction
   );
   // Whether the wait is one that may take long: the footer can be closed then, whichever wallet sent the transaction
@@ -267,7 +274,10 @@ export function TrackingTxModal<T extends Transaction>({
   );
 
   const handleRetry = () => {
-    if (!canRetry || !foundAdapter?.retryTxAction) return;
+    if (!canRetry || !foundAdapter?.retryTxAction || isRetryingRef.current) return;
+
+    isRetryingRef.current = true;
+    setIsRetrying(true);
 
     const retryParams: InitialTransactionParams = {
       adapter: txToDisplay.adapter,
@@ -284,12 +294,32 @@ export function TrackingTxModal<T extends Transaction>({
       pimlicoApiKey: initialTx?.pimlicoApiKey,
       withTrackedModal: 'withTrackedModal' in txToDisplay ? txToDisplay.withTrackedModal : false,
     };
-    // It rejects with what stopped the Retry: on Solana a wallet no longer connected, which nothing else told
-    Promise.resolve(
-      foundAdapter.retryTxAction({ tx: retryParams, txKey: activeTx?.txKey ?? '', onClose, executeTxAction }),
-    ).catch((error: unknown) => {
+
+    // Invoke synchronously inside try/catch so wallet user-activation is preserved and sync throws cannot leave Retry locked.
+    let retryResult: unknown;
+    try {
+      retryResult = foundAdapter.retryTxAction({
+        tx: retryParams,
+        txKey: activeTx?.txKey ?? '',
+        onClose,
+        executeTxAction,
+      });
+    } catch (error: unknown) {
+      isRetryingRef.current = false;
+      setIsRetrying(false);
       if (!isUserRejection(error)) showPreSubmitErrorToast(error);
-    });
+      return;
+    }
+
+    // It rejects with what stopped the Retry: on Solana a wallet no longer connected, which nothing else told
+    Promise.resolve(retryResult)
+      .catch((error: unknown) => {
+        if (!isUserRejection(error)) showPreSubmitErrorToast(error);
+      })
+      .finally(() => {
+        isRetryingRef.current = false;
+        setIsRetrying(false);
+      });
   };
 
   // Only what can really be replaced: from another account the same transfer would be sent a second time
@@ -406,6 +436,7 @@ export function TrackingTxModal<T extends Transaction>({
               onClose={() => onClose(activeTx?.txKey)}
               onOpenAllTransactions={onOpenAllTransactions}
               isProcessing={isProcessing}
+              isRetrying={isRetrying}
               isFailed={isFailed}
               canReplace={canReplace}
               onRetry={canRetry ? handleRetry : undefined}
@@ -418,6 +449,7 @@ export function TrackingTxModal<T extends Transaction>({
               onClose={() => onClose(activeTx?.txKey)}
               onOpenAllTransactions={onOpenAllTransactions}
               isProcessing={isProcessing}
+              isRetrying={isRetrying}
               isFailed={isFailed}
               canReplace={canReplace}
               onRetry={canRetry ? handleRetry : undefined}
@@ -478,13 +510,20 @@ const MainActionButton = ({
   isFailed,
   onRetry,
   isProcessing,
+  isRetrying,
   canReplace,
   connectedWalletAddress,
   onOpenAllTransactions,
   classNames,
 }: Pick<
   TrackingTxModalFooterProps,
-  'isFailed' | 'onRetry' | 'isProcessing' | 'canReplace' | 'connectedWalletAddress' | 'onOpenAllTransactions'
+  | 'isFailed'
+  | 'onRetry'
+  | 'isProcessing'
+  | 'isRetrying'
+  | 'canReplace'
+  | 'connectedWalletAddress'
+  | 'onOpenAllTransactions'
 > & { classNames?: TrackingModalClassNames }) => {
   const { trackingModal } = useLabels();
 
@@ -493,8 +532,9 @@ const MainActionButton = ({
       <button
         type="button"
         onClick={onRetry}
+        disabled={isRetrying}
         className={cn(
-          'tuwa-solid novatx:cursor-pointer novatx:rounded-[var(--tuwa-rounded-corners)] novatx:border novatx:border-[var(--tuwa-button-primary-bg)] novatx:bg-[var(--tuwa-button-primary-bg)] novatx:px-4 novatx:py-2 novatx:min-h-[36px] novatx:text-xs novatx:font-mono novatx:font-bold novatx:uppercase novatx:tracking-[0.12em] novatx:text-[var(--tuwa-text-on-accent)] novatx:transition-colors novatx:hover:border-[var(--tuwa-button-primary-bg-hover)] novatx:hover:bg-[var(--tuwa-button-primary-bg-hover)]',
+          'tuwa-solid novatx:cursor-pointer novatx:rounded-[var(--tuwa-rounded-corners)] novatx:border novatx:border-[var(--tuwa-button-primary-bg)] novatx:bg-[var(--tuwa-button-primary-bg)] novatx:px-4 novatx:py-2 novatx:min-h-[36px] novatx:text-xs novatx:font-mono novatx:font-bold novatx:uppercase novatx:tracking-[0.12em] novatx:text-[var(--tuwa-text-on-accent)] novatx:transition-colors novatx:hover:border-[var(--tuwa-button-primary-bg-hover)] novatx:hover:bg-[var(--tuwa-button-primary-bg-hover)] novatx:disabled:cursor-not-allowed novatx:disabled:opacity-50',
           classNames?.retryButton,
         )}
       >
@@ -523,6 +563,7 @@ const DefaultFooter = ({
   onClose,
   onOpenAllTransactions,
   isProcessing,
+  isRetrying,
   onRetry,
   onSpeedUp,
   onCancel,
@@ -571,6 +612,7 @@ const DefaultFooter = ({
           isFailed={isFailed}
           onRetry={onRetry}
           isProcessing={isProcessing}
+          isRetrying={isRetrying}
           canReplace={canReplace}
           connectedWalletAddress={connectedWalletAddress}
           onOpenAllTransactions={onOpenAllTransactions}

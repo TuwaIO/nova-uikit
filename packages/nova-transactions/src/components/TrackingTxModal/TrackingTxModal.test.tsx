@@ -12,6 +12,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { defaultLabels } from '../../i18n/en';
 
+vi.mock('react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react')>()),
+  useRef: (initial: unknown) => ({ current: initial }),
+  useState: (initial: unknown) => [typeof initial === 'function' ? (initial as () => unknown)() : initial, () => {}],
+}));
+
 const { showPreSubmitErrorToast } = vi.hoisted(() => ({ showPreSubmitErrorToast: vi.fn() }));
 
 vi.mock('../../providers/NovaTransactionsLabelsProvider', () => ({ useLabels: () => defaultLabels }));
@@ -139,6 +145,7 @@ describe('TrackingTxModal', () => {
       initialTx,
       executeTxAction,
       transactionsPool: { '0xabc': failedTx },
+      connectedWalletAddress: failedTx.from,
       onClose: vi.fn(),
       onOpenAllTransactions: vi.fn(),
     });
@@ -197,6 +204,7 @@ describe('TrackingTxModal', () => {
         initialTx,
         executeTxAction: vi.fn(),
         transactionsPool: { '0xabc': failedTx },
+        connectedWalletAddress: failedTx.from,
         onClose: vi.fn(),
         onOpenAllTransactions: vi.fn(),
       }),
