@@ -91,7 +91,11 @@ describe('external URL validation in nova-connect', () => {
       connecting: false,
       getConnectors: () => ({}),
     };
-    vi.stubGlobal('window', { open: state.openSpy });
+    vi.stubGlobal('window', {
+      open: state.openSpy,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
   });
 
   afterEach(() => {
