@@ -3,6 +3,7 @@
  * was, and whether speed-up and cancel can be offered.
  */
 
+import { safeJsonStringify } from '@tuwaio/nova-core/utils';
 import { errorChain, getWalletFromConnectorType } from '@tuwaio/orbit-core';
 import {
   EvmTransaction,
@@ -301,7 +302,10 @@ export function toastStepFor<T extends Transaction>(
     if (closed?.has(tx.txKey)) return { kind: 'skip' };
     return tx.pending || isToastActive(toastId) ? { kind: 'show', toastId } : { kind: 'skip' };
   }
-  if (JSON.stringify(prevTx) === JSON.stringify(tx)) return { kind: 'skip' };
+  // Compare safely so BigInt or circular fields inside a transaction record never crash toast updates
+  const prevJson = safeJsonStringify(prevTx);
+  const nextJson = safeJsonStringify(tx);
+  if (prevJson && prevJson === nextJson) return { kind: 'skip' };
   const isNewState = prevTx.pending !== tx.pending || prevTx.status !== tx.status;
   return isNewState || isToastActive(toastId) ? { kind: 'show', toastId } : { kind: 'skip' };
 }

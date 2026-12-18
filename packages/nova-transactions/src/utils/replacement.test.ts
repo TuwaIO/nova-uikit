@@ -583,3 +583,22 @@ describe('stopTrackingDueIn', () => {
     expect(stopTrackingDueIn(tx(undefined), 1000) <= 0).toBe(false);
   });
 });
+
+describe('toastStepFor serialization safety', () => {
+  it('handles BigInt and circular references in transaction records without throwing', () => {
+    const prevPayload: Record<string, unknown> = { value: 100n };
+    prevPayload.self = prevPayload;
+    const nextPayload: Record<string, unknown> = { value: 200n };
+    nextPayload.self = nextPayload;
+    const prev = tx({ txKey: OLD, pending: true, payload: prevPayload } as never);
+    const next = tx({ txKey: OLD, pending: true, payload: nextPayload } as never);
+
+    expect(() => toastStepFor(next, prev, pool(next), () => true)).not.toThrow();
+    expect(toastStepFor(next, prev, pool(next), () => true)).toEqual({ kind: 'show', toastId: OLD });
+
+    const samePayload: Record<string, unknown> = { value: 100n };
+    samePayload.self = samePayload;
+    const sameNext = tx({ txKey: OLD, pending: true, payload: samePayload } as never);
+    expect(toastStepFor(sameNext, prev, pool(sameNext), () => true)).toEqual({ kind: 'skip' });
+  });
+});
