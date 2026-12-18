@@ -1035,59 +1035,71 @@ const DefaultConnectedConnectorRow = forwardRef<HTMLDivElement, ConnectorRowProp
     return (
       <div
         ref={ref}
-        onClick={onSwitch}
         className={cn(
-          'novacon:group novacon:relative novacon:flex novacon:cursor-pointer novacon:items-center novacon:justify-between novacon:border-t novacon:border-[var(--tuwa-border-primary)] novacon:p-3 novacon:transition-colors novacon:hover:bg-[var(--tuwa-bg-muted)]',
+          'novacon:group novacon:relative novacon:flex novacon:items-center novacon:justify-between novacon:border-t novacon:border-[var(--tuwa-border-primary)] novacon:p-3 novacon:transition-colors novacon:hover:bg-[var(--tuwa-bg-muted)]',
           classNames?.container,
           className,
         )}
       >
-        {/* Switch Indicator on Hover */}
-        <div
-          className={cn(
-            'novacon:absolute novacon:left-2 novacon:top-1/2 novacon:-translate-y-1/2 novacon:opacity-0 novacon:transition-opacity novacon:group-hover:opacity-100',
-            classNames?.switchIndicator,
-          )}
-        >
-          <NovaSetIcon
-            outline="ArrowsRightLeftIcon"
-            className={cn('novacon:h-4 novacon:w-4 novacon:text-[var(--tuwa-text-accent)]', classNames?.switchIcon)}
-          />
-        </div>
-
-        <div
-          className={cn(
-            'novacon:flex novacon:items-center novacon:gap-3 novacon:ml-0 novacon:group-hover:ml-6 novacon:transition-all',
-            classNames?.content,
-          )}
-        >
-          <ConnectorIcon
-            connectorType={connectorType}
-            icon={icon}
-            chainId={chainId}
-            size={32}
-            badgeSize={16}
-            imageClassName="novacon:rounded-[var(--tuwa-rounded-corners)]"
-            wrapperClassName={classNames?.iconWrapper}
-            badgeClassName={classNames?.iconBadge}
-          />
-          <div className="novacon:flex novacon:flex-col">
-            <span
-              className={cn(
-                'novacon:text-sm novacon:font-medium novacon:font-mono novacon:text-[var(--tuwa-text-primary)]',
-                classNames?.walletName,
-              )}
-            >
-              {address}
-            </span>
-            <span
-              className={cn('novacon:text-[10px] novacon:text-[var(--tuwa-text-secondary)]', classNames?.connectorName)}
-            >
-              {connectorName(connectorType)}
-            </span>
-          </div>
-        </div>
+        {/* Native button for keyboard and screen-reader access, kept sibling to the disconnect button */}
         <button
+          type="button"
+          onClick={onSwitch}
+          className={cn(
+            'novacon:flex novacon:min-w-0 novacon:flex-1 novacon:cursor-pointer novacon:items-center novacon:rounded-[var(--tuwa-rounded-corners)] novacon:text-left novacon:focus:outline-none novacon:focus-visible:ring-[length:var(--tuwa-ring-width)] novacon:focus-visible:ring-[var(--tuwa-text-accent)]',
+          )}
+        >
+          {/* Switch Indicator on Hover or Focus */}
+          <div
+            className={cn(
+              'novacon:absolute novacon:left-2 novacon:top-1/2 novacon:-translate-y-1/2 novacon:opacity-0 novacon:transition-opacity novacon:group-hover:opacity-100 novacon:group-focus-within:opacity-100',
+              classNames?.switchIndicator,
+            )}
+          >
+            <NovaSetIcon
+              outline="ArrowsRightLeftIcon"
+              className={cn('novacon:h-4 novacon:w-4 novacon:text-[var(--tuwa-text-accent)]', classNames?.switchIcon)}
+            />
+          </div>
+
+          <div
+            className={cn(
+              'novacon:flex novacon:items-center novacon:gap-3 novacon:ml-0 novacon:group-hover:ml-6 novacon:group-focus-within:ml-6 novacon:transition-all',
+              classNames?.content,
+            )}
+          >
+            <ConnectorIcon
+              connectorType={connectorType}
+              icon={icon}
+              chainId={chainId}
+              size={32}
+              badgeSize={16}
+              imageClassName="novacon:rounded-[var(--tuwa-rounded-corners)]"
+              wrapperClassName={classNames?.iconWrapper}
+              badgeClassName={classNames?.iconBadge}
+            />
+            <div className="novacon:flex novacon:flex-col">
+              <span
+                className={cn(
+                  'novacon:text-sm novacon:font-medium novacon:font-mono novacon:text-[var(--tuwa-text-primary)]',
+                  classNames?.walletName,
+                )}
+              >
+                {address}
+              </span>
+              <span
+                className={cn(
+                  'novacon:text-[10px] novacon:text-[var(--tuwa-text-secondary)]',
+                  classNames?.connectorName,
+                )}
+              >
+                {connectorName(connectorType)}
+              </span>
+            </div>
+          </div>
+        </button>
+        <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             onDisconnect(e);

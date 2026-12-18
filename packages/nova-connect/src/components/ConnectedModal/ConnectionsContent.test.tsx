@@ -238,4 +238,24 @@ describe('ConnectionsContent', () => {
 
     expect(onAfterConnect).toHaveBeenCalledWith(connection.connectorType);
   });
+
+  it('renders a non-active connected row with a native switch button and sibling disconnect button', () => {
+    const onSwitch = storeState.switchConnection as ReturnType<typeof vi.fn>;
+    const rows = rowsFor(connection, { ...connection, connectorType: 'evm:rainbow' });
+    const inactiveRow = drawRow(rows[1]);
+
+    // Container itself must not be a clickable div without button semantics
+    expect(inactiveRow.props.onClick).toBeUndefined();
+
+    const [switchBtn, disconnectBtn] = childrenOf(inactiveRow);
+    expect(switchBtn.type).toBe('button');
+    expect(switchBtn.props.type).toBe('button');
+    expect(typeof switchBtn.props.onClick).toBe('function');
+
+    expect(disconnectBtn.type).toBe('button');
+    expect(disconnectBtn.props.type).toBe('button');
+
+    (switchBtn.props.onClick as () => void)();
+    expect(onSwitch).toHaveBeenCalledWith('evm:rainbow');
+  });
 });
