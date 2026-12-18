@@ -4,7 +4,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # ConnectorsSelectionsProps
 
-Defined in: packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:364
+Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:363](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx#L363)
 
 Props for the [ConnectorsSelections](?path=/docs/packages-nova-connect-components-variables-connectorsselections--docs) component. `appChains` and `solanaRPCUrls` choose the chain a wallet
 connects to.
@@ -19,7 +19,7 @@ connects to.
 
 > `optional` **appChains?**: readonly \[`Chain`, `Chain`\]
 
-Defined in: packages/nova-connect/src/types.ts:33
+Defined in: [packages/nova-connect/src/types.ts:33](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/types.ts#L33)
 
 EVM chains of the app, the viem chains of your wagmi config. See [NovaConnectAppChains](?path=/docs/packages-nova-connect-connect-type-aliases-novaconnectappchains--docs).
 
@@ -33,7 +33,7 @@ EVM chains of the app, the viem chains of your wagmi config. See [NovaConnectApp
 
 > **connectors**: [`GroupedConnector`](?path=/docs/packages-nova-connect-components-interfaces-groupedconnector--docs)[]
 
-Defined in: packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:368
+Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:367](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx#L367)
 
 Wallets of the selected network (all wallets without one)
 
@@ -43,7 +43,7 @@ Wallets of the selected network (all wallets without one)
 
 > `optional` **customization?**: [`ConnectorsSelectionsCustomization`](?path=/docs/packages-nova-connect-components-type-aliases-connectorsselectionscustomization--docs)
 
-Defined in: packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:405
+Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:396](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx#L396)
 
 Customization options
 
@@ -53,7 +53,7 @@ Customization options
 
 > `optional` **isOnlyOneNetwork?**: `boolean`
 
-Defined in: packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:403
+Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:394](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx#L394)
 
 Whether only one network is available
 
@@ -63,7 +63,7 @@ Whether only one network is available
 
 > **onClick**: (`connector`) => `void`
 
-Defined in: packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:375
+Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:374](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx#L374)
 
 Called when a wallet card is clicked, before a single-network wallet connects (the connect modal shows the
 connection screen or the network choice).
@@ -82,40 +82,11 @@ The clicked wallet.
 
 ***
 
-### onConnect?
-
-> `optional` **onConnect?**: (`connectorType`, `adapter`) => `Promise`\<`void`\>
-
-Defined in: packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:383
-
-Optional modal-owned connection handler so close timers survive unmounting the list when switching to the
-connecting screen.
-
-#### Parameters
-
-##### connectorType
-
-`ConnectorType`
-
-The connector identifier to connect.
-
-##### adapter
-
-`OrbitAdapter`
-
-The target chain adapter.
-
-#### Returns
-
-`Promise`\<`void`\>
-
-***
-
 ### selectedAdapter
 
 > **selectedAdapter**: `OrbitAdapter` \| `undefined`
 
-Defined in: packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:366
+Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:365](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx#L365)
 
 Currently selected network adapter
 
@@ -125,7 +96,7 @@ Currently selected network adapter
 
 > **setContentType**: (`contentType`) => `void`
 
-Defined in: packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:401
+Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:392](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx#L392)
 
 Changes the screen of the connect modal (the disclaimer uses it to show "About wallets").
 
@@ -147,7 +118,7 @@ The screen.
 
 > **setIsConnected**: (`value`) => `void`
 
-Defined in: packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:389
+Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:380](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx#L380)
 
 Sets the "just connected" state of the modal: `true` after the wallet connects, `false` 500 ms later.
 
@@ -169,7 +140,7 @@ The state.
 
 > **setIsOpen**: (`value`) => `void`
 
-Defined in: packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:395
+Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx:386](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectorsSelections.tsx#L386)
 
 Opens or closes the modal (closes it 400 ms after the wallet connects).
 
@@ -191,7 +162,7 @@ Whether the modal is open.
 
 > `optional` **solanaRPCUrls?**: `Partial`\<`Record`\<`SolanaClusterMoniker`, `string` \| readonly `string`[]\>\>
 
-Defined in: packages/nova-connect/src/types.ts:40
+Defined in: [packages/nova-connect/src/types.ts:40](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/types.ts#L40)
 
 Solana RPC URL for each cluster moniker, or several, for example `{ devnet: 'https://api.devnet.solana.com' }`: the same
 object the Satellite adapter takes. Nova Connect reads the clusters alone and calls no URL. See

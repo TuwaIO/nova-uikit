@@ -6,24 +6,23 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 > **isUserRejection**(`error`): `boolean`
 
-Defined in: packages/nova-core/dist/utils.d.ts:264
+Defined in: [packages/nova-connect/src/utils/isUserRejection.ts:26](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/utils/isUserRejection.ts#L26)
 
-Whether a failed wallet request was declined or cancelled by the user (connection, message signing, network switch,
-or transaction submission), rather than an unexpected failure.
-
-Traverses `cause`, `raw`, and `error` links on arbitrary `Error` instances, plain provider objects, and
-`TuwaErrorState` wrappers with cycle protection and a depth cap.
+Whether a failed wallet request is the person declining it in the wallet (the connection, the sign-in message, a
+network switch), not a failure: an action of theirs, which the interface tells in their words and does not toast as
+an error.
 
 ## Parameters
 
 ### error
 
-`unknown`
+`TuwaErrorState` \| `null` \| `undefined`
 
-Any thrown error, plain provider error object, or normalized error state.
+The error as the Satellite store keeps it (`connectionError`, `switchNetworkError`: `normalizeError`
+  of `@tuwaio/orbit-core`), or none.
 
 ## Returns
 
 `boolean`
 
-`true` when the error represents an explicit user rejection in the wallet.
+`true` for a request declined in the wallet.
