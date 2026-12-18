@@ -313,12 +313,21 @@ export function TrackingTxModal<T extends Transaction>({
   const CustomInfoBlock = customization?.components?.InfoBlock;
   const CustomErrorBlock = customization?.components?.ErrorBlock;
 
+  // Close the followed record as well when a speed-up leaves `followedTx.isTrackedModalOpen` true;
+  // otherwise `isOpen` remains true because it checks both `activeTx` and `followedTx`.
+  const handleClose = () => {
+    onClose(activeTx?.txKey);
+    if (followedTx && followedTx.txKey !== activeTx?.txKey && followedTx.isTrackedModalOpen) {
+      onClose(followedTx.txKey);
+    }
+  };
+
   if (!txToDisplay) return null;
 
   const classNames = customization?.classNames;
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose(activeTx?.txKey)}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent
         {...customization?.modalProps}
         className={cn('novatx:w-full novatx:sm:max-w-md', customization?.modalProps?.className)}
@@ -335,12 +344,12 @@ export function TrackingTxModal<T extends Transaction>({
           />
           {CustomHeader ? (
             <CustomHeader
-              onClose={() => onClose(activeTx?.txKey)}
+              onClose={handleClose}
               title={<DefaultHeaderTitle tx={txToDisplay} className={classNames?.headerTitle} />}
             />
           ) : (
             <DefaultHeader
-              onClose={() => onClose(activeTx?.txKey)}
+              onClose={handleClose}
               title={<DefaultHeaderTitle tx={txToDisplay} className={classNames?.headerTitle} />}
               classNames={classNames}
             />
@@ -403,7 +412,7 @@ export function TrackingTxModal<T extends Transaction>({
 
           {CustomFooter ? (
             <CustomFooter
-              onClose={() => onClose(activeTx?.txKey)}
+              onClose={handleClose}
               onOpenAllTransactions={onOpenAllTransactions}
               isProcessing={isProcessing}
               isFailed={isFailed}
@@ -415,7 +424,7 @@ export function TrackingTxModal<T extends Transaction>({
             />
           ) : (
             <DefaultFooter
-              onClose={() => onClose(activeTx?.txKey)}
+              onClose={handleClose}
               onOpenAllTransactions={onOpenAllTransactions}
               isProcessing={isProcessing}
               isFailed={isFailed}

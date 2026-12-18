@@ -320,4 +320,67 @@ describe('TrackingTxModal actions', () => {
   it('does not offer them before the tracker has read the nonce', () => {
     expect(footerProps(render({ pending: true })).onSpeedUp).toBeUndefined();
   });
+
+  it('closes both activeTx and followedTx when a speed-up leaves followedTx open', () => {
+    const NEW = '0xnew';
+    const onClose = vi.fn();
+    const oldTx = {
+      ...base,
+      txKey: OLD,
+      pending: false,
+      status: TransactionStatus.Replaced,
+      replacedTxHash: NEW,
+      replacedReason: 'repriced',
+      isTrackedModalOpen: true,
+    };
+    const newTx = { ...base, txKey: NEW, pending: true, isTrackedModalOpen: false };
+    const tree = TrackingTxModal({
+      adapter,
+      initialTx,
+      connectedWalletAddress: WALLET,
+      transactionsPool: { [OLD]: oldTx, [NEW]: newTx } as never,
+      executeTxAction: vi.fn(),
+      onClose,
+      onOpenAllTransactions: vi.fn(),
+    });
+
+    const dialog = findElement(tree, (props) => typeof props.onOpenChange === 'function');
+    expect(dialog?.props).toMatchObject({ open: true });
+
+    (dialog?.props as { onOpenChange: (open: boolean) => void }).onOpenChange(false);
+
+    expect(onClose).toHaveBeenCalledWith(NEW);
+    expect(onClose).toHaveBeenCalledWith(OLD);
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('calls onClose once when followedTx is already closed or matches activeTx', () => {
+    const NEW = '0xnew';
+    const onClose = vi.fn();
+    const oldTx = {
+      ...base,
+      txKey: OLD,
+      pending: false,
+      status: TransactionStatus.Replaced,
+      replacedTxHash: NEW,
+      replacedReason: 'repriced',
+      isTrackedModalOpen: false,
+    };
+    const newTx = { ...base, txKey: NEW, pending: true, isTrackedModalOpen: true };
+    const tree = TrackingTxModal({
+      adapter,
+      initialTx,
+      connectedWalletAddress: WALLET,
+      transactionsPool: { [OLD]: oldTx, [NEW]: newTx } as never,
+      executeTxAction: vi.fn(),
+      onClose,
+      onOpenAllTransactions: vi.fn(),
+    });
+
+    const dialog = findElement(tree, (props) => typeof props.onOpenChange === 'function');
+    (dialog?.props as { onOpenChange: (open: boolean) => void }).onOpenChange(false);
+
+    expect(onClose).toHaveBeenCalledWith(NEW);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });
