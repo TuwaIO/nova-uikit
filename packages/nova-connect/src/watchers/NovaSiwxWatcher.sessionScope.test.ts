@@ -181,5 +181,30 @@ describe('NovaSiwxWatcher sessionScope', () => {
       render(NovaSiwxWatcher, props);
       expect(signIn).toHaveBeenCalledTimes(2);
     });
+
+    it('keeps a restored chain-A session when the same account rejects on chain B with endSessionOnlyAfterDisconnect', async () => {
+      const destroyer = vi.fn(async () => undefined);
+      // Restored chain-A session from another tab; no wallet connected on chain A on this page
+      signedIn(EVM, 'eip155:1');
+      activeConnection = undefined as unknown as Connection;
+      const chainProps = { verifier: vi.fn(), destroyer, endSessionOnlyAfterDisconnect: true };
+      render(NovaSiwxWatcher, chainProps);
+
+      // Same account connects on chain 8453 and rejects signing
+      activeConnection = evm(8453);
+      render(NovaSiwxWatcher, chainProps);
+      expect(signIn).toHaveBeenCalledTimes(1);
+
+      rejectSignIn(new Error('User rejected'));
+      await flush();
+      expect(disconnect).toHaveBeenCalledWith('evm:metamask');
+
+      // Simulate Satellite disconnecting the rejected wallet
+      activeConnection = undefined as unknown as Connection;
+      render(NovaSiwxWatcher, chainProps);
+
+      expect(reset).not.toHaveBeenCalled();
+      expect(destroyer).not.toHaveBeenCalled();
+    });
   });
 });
