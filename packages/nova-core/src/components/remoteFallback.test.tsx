@@ -73,4 +73,25 @@ describe('the remote fallback of the icons', () => {
     expect(lazy.type).toBe(TokenIconLazy);
     expect(lazy.props.remoteFallback).toBe(true);
   });
+
+  it.each([
+    '../../../../attacker/repo/main/evil',
+    'wallet/sub',
+    'wallet\\sub',
+    'wallet%2fsub',
+    'wallet?x=1',
+    'wallet#hash',
+    '..',
+  ])('WalletIcon rejects unsafe identifier %s instead of passing it to GithubFallbackIcon', (unsafeId) => {
+    const icon = WalletIcon({ walletName: unsafeId, remoteFallback: true }) as Element;
+    expect(icon.type).toBe(FallbackIcon);
+  });
+
+  it.each(['../../../../attacker/repo/main/evil', 'net/sub', 'net\\sub', 'net%2fsub', 'net?x=1', 'net#hash', '..'])(
+    'NetworkIcon rejects unsafe identifier %s instead of passing it to GithubFallbackIcon',
+    (unsafeId) => {
+      const icon = NetworkIcon({ chainId: unsafeId, remoteFallback: true }) as Element;
+      expect(icon.type).toBe(FallbackIcon);
+    },
+  );
 });

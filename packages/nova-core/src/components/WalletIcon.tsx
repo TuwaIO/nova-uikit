@@ -111,11 +111,16 @@ export function WalletIcon({ walletName, variant = 'background', className, remo
 
   // 2. Resolve Library ID (Handle overrides or use name as-is)
   const libraryId = WALLET_ID_MAP[normalizedName] ?? normalizedName;
-  const githubSrc = `wallets/${variant}/${formatIconNameForGithub(libraryId)}`;
 
   // 3. If wallet not found in @web3icons/common metadata, skip the icon library entirely
   const icon = findWalletIcon(libraryId);
   if (!icon?.filePath) {
+    // Allowlist formatted filename and variant before constructing a remote GitHub URL to block path traversal
+    const fileName = formatIconNameForGithub(libraryId.trim());
+    if (!/^[a-z0-9-]+\.svg$/.test(fileName) || !['background', 'branded', 'mono'].includes(variant)) {
+      return <FallbackIcon content="?" className={className} />;
+    }
+    const githubSrc = `wallets/${variant}/${fileName}`;
     return <GithubFallbackIcon githubSrc={githubSrc} className={componentClassName} remoteFallback={remoteFallback} />;
   }
   const drawnVariant = iconVariantOf(icon.variants, variant);
