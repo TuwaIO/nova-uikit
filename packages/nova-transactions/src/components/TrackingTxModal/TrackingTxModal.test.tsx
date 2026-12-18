@@ -383,4 +383,73 @@ describe('TrackingTxModal actions', () => {
     expect(onClose).toHaveBeenCalledWith(NEW);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('preserves withTrackedModal from initialTx when retrying a failed pooled transaction', () => {
+    const retryTxAction = vi.fn();
+    const retryAdapter = { ...adapter, retryTxAction } as unknown as TxAdapter<EvmTransaction>;
+    const failedTx = { ...base, pending: false, status: TransactionStatus.Failed, isError: true };
+    const tree = TrackingTxModal({
+      adapter: retryAdapter,
+      initialTx: { ...initialTx, withTrackedModal: true },
+      connectedWalletAddress: WALLET,
+      transactionsPool: { [OLD]: failedTx } as never,
+      executeTxAction: vi.fn(),
+      onClose: vi.fn(),
+      onOpenAllTransactions: vi.fn(),
+    });
+
+    const onRetry = findRetryHandler(tree);
+    expect(onRetry).toBeDefined();
+    onRetry!();
+
+    expect(retryTxAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tx: expect.objectContaining({ withTrackedModal: true }),
+      }),
+    );
+  });
+
+  it('forwards onSuccess, onError, onReplaced, and beforeTxProcess callbacks on retry', async () => {
+    const onSuccess = vi.fn();
+    const onError = vi.fn();
+    const onReplaced = vi.fn();
+    const beforeTxProcess = vi.fn();
+    const executeTxAction = vi.fn().mockResolvedValue(undefined);
+    const retryTxAction = vi.fn(async ({ tx, executeTxAction: exec }) => {
+      await exec?.({ actionFunction: tx.actionFunction, params: tx });
+    });
+    const retryAdapter = { ...adapter, retryTxAction } as unknown as TxAdapter<EvmTransaction>;
+    const failedTx = { ...base, pending: false, status: TransactionStatus.Failed, isError: true };
+
+    const tree = TrackingTxModal({
+      adapter: retryAdapter,
+      initialTx: {
+        ...initialTx,
+        onSuccess,
+        onError,
+        onReplaced,
+        beforeTxProcess,
+      } as unknown as InitialTransaction,
+      connectedWalletAddress: WALLET,
+      transactionsPool: { [OLD]: failedTx } as never,
+      executeTxAction,
+      onClose: vi.fn(),
+      onOpenAllTransactions: vi.fn(),
+    });
+
+    const onRetry = findRetryHandler(tree);
+    expect(onRetry).toBeDefined();
+    onRetry!();
+
+    await vi.waitFor(() =>
+      expect(executeTxAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          onSuccess,
+          onError,
+          onReplaced,
+          beforeTxProcess,
+        }),
+      ),
+    );
+  });
 });
