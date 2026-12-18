@@ -73,6 +73,8 @@ export const chineseLabels: NovaConnectLabels = {
   // Impersonation form - Labels for wallet address impersonation feature
   enterWalletAddressOrAddressName: '输入钱包地址或域名进行模拟',
   walletAddressPlaceholder: '0x...',
+  solanaAddressPlaceholder: 'Solana 地址',
+  solanaImpersonateReadOnlyNotice: '只读模式：可查看余额、历史记录和交易追踪。签名、发送交易及钱包登录已禁用。',
 
   // Error messages - User-facing error notifications
   noConnectorsFound: '未找到可用连接器',

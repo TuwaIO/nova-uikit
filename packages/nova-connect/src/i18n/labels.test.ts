@@ -55,4 +55,20 @@ describe('nova-connect i18n labels', () => {
       expect(placeholdersOf(translated), `${language} ${key}`).toEqual(placeholdersOf(english));
     }
   });
+
+  it('keeps the Solana view-only impersonation notice concise and plain across en, uk, and zh-CN', () => {
+    for (const notice of [
+      defaultLabels.solanaImpersonateReadOnlyNotice,
+      ukrainianLabels.solanaImpersonateReadOnlyNotice,
+      chineseLabels.solanaImpersonateReadOnlyNotice,
+    ]) {
+      expect(notice).not.toContain('!');
+      expect(notice).not.toContain('！');
+    }
+    // Guard against non-Ukrainian Cyrillic letters and disallowed wording in Ukrainian labels
+    const disallowedUkrainianPattern =
+      /\u0440\u0443\u0448\u0456\u0439|\u043e\u0431\u0440\u0430\u0442\u0438|[\u044b\u044d\u044a\u0451]/i;
+    expect(ukrainianLabels.solanaImpersonateReadOnlyNotice).not.toMatch(disallowedUkrainianPattern);
+    expect(ukrainianLabels.solanaAddressPlaceholder).not.toMatch(disallowedUkrainianPattern);
+  });
 });

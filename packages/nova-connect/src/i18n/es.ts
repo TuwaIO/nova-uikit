@@ -74,6 +74,9 @@ export const spanishLabels: NovaConnectLabels = {
   // Impersonation form - Labels for wallet address impersonation feature
   enterWalletAddressOrAddressName: 'Introduce la dirección o el nombre de la billetera que quieres suplantar',
   walletAddressPlaceholder: '0x...',
+  solanaAddressPlaceholder: 'Dirección de Solana',
+  solanaImpersonateReadOnlyNotice:
+    'Modo de solo lectura: los saldos, el historial y el seguimiento de transacciones funcionan. Firmar, enviar transacciones e iniciar sesión con la billetera están desactivados.',
 
   // Error messages - User-facing error notifications and descriptions
   noConnectorsFound: 'No se encontraron conectores',

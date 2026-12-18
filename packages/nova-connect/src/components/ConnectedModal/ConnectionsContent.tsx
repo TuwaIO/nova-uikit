@@ -23,7 +23,6 @@ import {
   getConnectorTypeFromName,
   getNetworkData,
   getWalletFromConnectorType,
-  impersonatedHelpers,
   RecentlyConnectedConnectorData,
   recentlyConnectedConnectorsListHelpers,
   setChainId,
@@ -45,6 +44,7 @@ import { useGetWalletNameAndAvatar, useNovaConnect, useNovaConnectLabels } from 
 import { useWalletConnectors } from '../../hooks/useWalletConnectors';
 import { SatelliteStoreContext, useSatelliteConnectStore } from '../../satellite';
 import { getConnectChainId } from '../../utils/getConnectedChainId';
+import { setImpersonatedAddressForAdapter } from '../../utils/impersonated';
 import { isConnectedAfterAttempt } from '../../utils/isConnectedAfterAttempt';
 import { WalletIcon } from '../WalletIcon';
 import { connectorDisplayName, isImpersonatedConnector } from './connectorName';
@@ -1203,7 +1203,8 @@ const DEFAULT_KEYBOARD_SHORTCUTS = {
  * wallets that are not remembered, `sessionStorage` (through `recentlyConnectedConnectorsListHelpers` of
  * `@tuwaio/orbit-core`), without the connected ones. Removing one writes that key in both. Connecting one calls `connect` of the Satellite store with the first chain of its network in
  * `appChains` or `solanaRPCUrls` of `NovaConnectProvider` (Ethereum Mainnet or Solana Mainnet without them); for the
- * impersonated wallet it first saves the address to `satellite-connect:impersonatedAddress`. The explorer link opens
+ * impersonated wallet it first saves the address to `satellite-connect:impersonatedAddress` (EVM) or
+ * `satellite-connect:impersonatedSolanaAddress` (Solana). The explorer link opens
  * in a new tab. Without wallets it shows the empty state, or nothing when `config.showEmptyState` is `false`.
  *
  * Keyboard shortcuts (`config.enableKeyboardShortcuts`) work while the focus is inside the screen.
@@ -1401,13 +1402,14 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
         }
 
         // The first chain of the app for the network of the wallet, as in the connect modal
+        const adapter = getAdapterFromConnectorType(connectorType);
         const chainId = getConnectChainId({
-          selectedAdapter: getAdapterFromConnectorType(connectorType),
+          selectedAdapter: adapter,
           appChains,
           solanaRPCUrls,
         });
         const walletName = connectorName(connectorType);
-        if (isImpersonatedConnector(connectorType)) impersonatedHelpers.setImpersonated(address.trim());
+        if (isImpersonatedConnector(connectorType)) setImpersonatedAddressForAdapter(address.trim(), adapter);
         setConnectFailed(false);
         await connect({ connectorType, chainId });
 

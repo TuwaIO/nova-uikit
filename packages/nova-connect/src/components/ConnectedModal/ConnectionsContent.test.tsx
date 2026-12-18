@@ -238,4 +238,50 @@ describe('ConnectionsContent', () => {
 
     expect(onAfterConnect).toHaveBeenCalledWith(connection.connectorType);
   });
+
+  it('stores a recent Solana impersonated address under satellite-connect:impersonatedSolanaAddress before reconnecting', async () => {
+    const SOLANA_ADDRESS = 'So11111111111111111111111111111111111111112';
+    const map = new Map<string, string>();
+    const originalWindow = globalThis.window;
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      writable: true,
+      value: {
+        localStorage: {
+          getItem: (k: string) => map.get(k) ?? null,
+          setItem: (k: string, v: string) => map.set(k, v),
+          removeItem: (k: string) => map.delete(k),
+        },
+      },
+    });
+
+    try {
+      recentList = [['solana:impersonatedwallet', { address: SOLANA_ADDRESS, disconnectedTimestamp: 1 }]];
+      storeState.getConnectors = () => ({ solana: [{ name: 'Impersonated Connector' }] });
+      const connect = storeState.connect as ReturnType<typeof vi.fn>;
+
+      const element = ConnectionsContent({}) as Element;
+      const recentSection = childrenOf(element).find((child) => childrenOf(child).length > 0) as Element;
+      const [row] = childrenOf(recentSection);
+
+      await (row.props.onConnect as () => Promise<void>)();
+
+      expect(map.get('satellite-connect:impersonatedSolanaAddress')).toBe(SOLANA_ADDRESS);
+      expect(map.get('satellite-connect:impersonatedAddress')).toBeUndefined();
+      expect(connect).toHaveBeenCalledWith({
+        connectorType: 'solana:impersonatedwallet',
+        chainId: 'mainnet',
+      });
+    } finally {
+      if (originalWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        Object.defineProperty(globalThis, 'window', {
+          configurable: true,
+          writable: true,
+          value: originalWindow,
+        });
+      }
+    }
+  });
 });

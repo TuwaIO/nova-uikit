@@ -74,6 +74,9 @@ export const defaultLabels: NovaConnectLabels = {
   // Impersonation form - Labels for wallet address impersonation feature
   enterWalletAddressOrAddressName: 'Enter wallet address or address name to impersonate',
   walletAddressPlaceholder: '0x...',
+  solanaAddressPlaceholder: 'Solana address',
+  solanaImpersonateReadOnlyNotice:
+    'Read-only mode: balances, history, and transaction tracking work. Signing, sending transactions, and wallet sign-in are disabled.',
 
   // Error messages - User-facing error notifications and descriptions
   noConnectorsFound: 'No Connectors Found',
