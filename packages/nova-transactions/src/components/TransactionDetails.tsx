@@ -16,6 +16,7 @@ import {
   NetworkIcon,
   NovaSetIcon,
   QuasarLoader,
+  safeHttpUrl,
   StatusEdge,
   StatusTone,
   useCopyToClipboard,
@@ -408,11 +409,12 @@ const StatusMark = ({ tone }: { tone: StatusTone }) => (
   </MorphIcon>
 );
 
-/** A hash in a row, shortened and linked to the explorer when there is a link. Without one the hash is still shown. */
-const LinkedHash = ({ hash, href }: { hash: string; href?: string }) =>
-  href ? (
+/** A hash in a row, shortened and linked to the explorer when there is a valid link. Without one the hash is still shown. */
+const LinkedHash = ({ hash, href }: { hash: string; href?: string }) => {
+  const safeHref = safeHttpUrl(href);
+  return safeHref ? (
     <a
-      href={href}
+      href={safeHref}
       target="_blank"
       data-nova-external-link=""
       rel="noopener noreferrer"
@@ -429,6 +431,7 @@ const LinkedHash = ({ hash, href }: { hash: string; href?: string }) =>
       {shortAddress(hash)}
     </span>
   );
+};
 
 const actionButtonClassName =
   'novatx:inline-flex novatx:h-9 novatx:cursor-pointer novatx:items-center novatx:justify-center novatx:gap-2 novatx:whitespace-nowrap novatx:rounded-[var(--tuwa-rounded-corners)] novatx:border novatx:border-[var(--tuwa-border-strong)] novatx:bg-transparent novatx:px-4 novatx:font-mono novatx:text-xs novatx:font-bold novatx:uppercase novatx:tracking-[0.12em] novatx:text-[var(--tuwa-text-primary)] novatx:no-underline novatx:transition-colors novatx:hover:bg-[var(--tuwa-standart-button-hover)]';
@@ -588,7 +591,7 @@ export function TransactionDetails<T extends Transaction>({
   // The on-chain hash: the hash of an EVM transaction (the TX key for the ethereum tracker), the TX key otherwise
   const hash = evmTx ? (evmTx.hash ?? (tx.tracker === TransactionTracker.Ethereum ? tx.txKey : undefined)) : tx.txKey;
   // The link of the hash shown here. The adapter's own link of a replaced record goes to the replacing hash.
-  const explorerUrl = explorerUrlOfHash(foundAdapter, tx, hash);
+  const explorerUrl = safeHttpUrl(explorerUrlOfHash(foundAdapter, tx, hash));
   // Only what can really be replaced: from another account the same transfer would be sent a second time
   const canReplace = canReplaceTx(tx, foundAdapter, connectedWalletAddress);
   const reportRefusal = (error: unknown) => showPreSubmitErrorToast(error, refusedReplacementWords(error, actions));

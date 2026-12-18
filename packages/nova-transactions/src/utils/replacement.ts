@@ -3,6 +3,7 @@
  * was, and whether speed-up and cancel can be offered.
  */
 
+import { safeHttpUrl } from '@tuwaio/nova-core/utils';
 import { errorChain, getWalletFromConnectorType } from '@tuwaio/orbit-core';
 import {
   EvmTransaction,
@@ -188,12 +189,14 @@ export function explorerUrlOfHash<T extends Transaction>(
   tx: T,
   hash?: string,
 ): string | undefined {
-  if (!hash) return adapter?.getExplorerTxUrl?.(tx) || undefined;
+  if (!hash) return safeHttpUrl(adapter?.getExplorerTxUrl?.(tx));
   if (ZERO_HASH.test(hash)) return undefined;
+  // Encode hash segments so special characters cannot escape the explorer path, and verify the resulting scheme.
+  const encodedHash = encodeURIComponent(hash);
   // A Safe link is built from the key of the record, whatever the hash, and the hash replacing a proposal is the key of another
   const isOtherProposal = tx.tracker === TransactionTracker.Safe && hash !== tx.txKey && hash !== asEvm(tx).hash;
-  const target = isOtherProposal ? { ...tx, txKey: hash } : tx;
-  return adapter?.getExplorerTxUrl?.({ ...target, hash, replacedTxHash: undefined }) || undefined;
+  const target = isOtherProposal ? { ...tx, txKey: encodedHash } : tx;
+  return safeHttpUrl(adapter?.getExplorerTxUrl?.({ ...target, hash: encodedHash, replacedTxHash: undefined }));
 }
 
 /**

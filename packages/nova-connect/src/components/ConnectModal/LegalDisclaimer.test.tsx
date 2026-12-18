@@ -46,30 +46,30 @@ describe('LegalDisclaimer', () => {
   });
 
   it('asks to agree to the terms of service and only points to the privacy policy', () => {
-    legal.value = { termsUrl: '/terms', privacyUrl: '/privacy' };
+    legal.value = { termsUrl: 'https://example.com/terms', privacyUrl: 'https://example.com/privacy' };
 
     expect(sentence()).toBe('By connecting your wallet, you agree to our Terms of Service. See our Privacy Policy.');
   });
 
   it('names only the terms of service when there is no privacy policy', () => {
-    legal.value = { termsUrl: '/terms' };
+    legal.value = { termsUrl: 'https://example.com/terms' };
 
     expect(sentence()).toBe('By connecting your wallet, you agree to our Terms of Service.');
   });
 
   it('never asks to agree to a privacy policy alone', () => {
-    legal.value = { privacyUrl: '/privacy' };
+    legal.value = { privacyUrl: 'https://example.com/privacy' };
 
     expect(sentence()).toBe('See our Privacy Policy.');
   });
 
   it('links each document', () => {
-    legal.value = { termsUrl: '/terms', privacyUrl: '/privacy' };
+    legal.value = { termsUrl: 'https://example.com/terms', privacyUrl: 'https://example.com/privacy' };
     const hrefs = flatten(render(LegalDisclaimer, {}))
       .map((n) => n.props?.href)
       .filter(Boolean);
 
-    expect(hrefs).toEqual(['/terms', '/privacy']);
+    expect(hrefs).toEqual(['https://example.com/terms', 'https://example.com/privacy']);
   });
 
   it('renders nothing without links', () => {

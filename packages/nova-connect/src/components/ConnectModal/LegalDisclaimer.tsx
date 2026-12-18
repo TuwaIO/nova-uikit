@@ -2,7 +2,7 @@
  * @file LegalDisclaimer component for displaying Terms and Privacy Policy links with comprehensive customization.
  */
 
-import { cn } from '@tuwaio/nova-core/utils';
+import { cn, safeHttpUrl } from '@tuwaio/nova-core/utils';
 import { ComponentType, ReactNode } from 'react';
 
 import { useNovaConnect, useNovaConnectLabels } from '../../hooks';
@@ -315,8 +315,12 @@ export function LegalDisclaimer({ customization }: LegalDisclaimerProps) {
   const { legal } = useNovaConnect();
   const labels = useNovaConnectLabels();
 
-  // Return null if no legal links are provided
-  if (!legal?.termsUrl && !legal?.privacyUrl) {
+  // Restrict legal links to explicit http(s) URLs before exposing them to anchors or custom slots.
+  const termsUrl = safeHttpUrl(legal?.termsUrl);
+  const privacyUrl = safeHttpUrl(legal?.privacyUrl);
+
+  // Return null if no valid legal links are provided
+  if (!termsUrl && !privacyUrl) {
     return null;
   }
 
@@ -334,11 +338,11 @@ export function LegalDisclaimer({ customization }: LegalDisclaimerProps) {
 
   // Build disclaimer data inline
   const disclaimerData: LegalDisclaimerData = {
-    hasTerms: Boolean(legal?.termsUrl),
-    hasPrivacy: Boolean(legal?.privacyUrl),
-    hasBoth: Boolean(legal?.termsUrl) && Boolean(legal?.privacyUrl),
-    termsUrl: legal?.termsUrl,
-    privacyUrl: legal?.privacyUrl,
+    hasTerms: Boolean(termsUrl),
+    hasPrivacy: Boolean(privacyUrl),
+    hasBoth: Boolean(termsUrl) && Boolean(privacyUrl),
+    termsUrl,
+    privacyUrl,
   };
 
   // Build CSS classes inline
@@ -367,7 +371,10 @@ export function LegalDisclaimer({ customization }: LegalDisclaimerProps) {
     if (customHandlers?.onTermsClick) {
       e.preventDefault();
       customHandlers.onTermsClick(disclaimerData, (url) => {
-        window.open(url, '_blank', 'noopener,noreferrer');
+        const safeUrl = safeHttpUrl(url);
+        if (safeUrl) {
+          window.open(safeUrl, '_blank', 'noopener,noreferrer');
+        }
       });
     }
   };
@@ -377,7 +384,10 @@ export function LegalDisclaimer({ customization }: LegalDisclaimerProps) {
     if (customHandlers?.onPrivacyClick) {
       e.preventDefault();
       customHandlers.onPrivacyClick(disclaimerData, (url) => {
-        window.open(url, '_blank', 'noopener,noreferrer');
+        const safeUrl = safeHttpUrl(url);
+        if (safeUrl) {
+          window.open(safeUrl, '_blank', 'noopener,noreferrer');
+        }
       });
     }
   };

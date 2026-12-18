@@ -3,7 +3,7 @@
  */
 
 import { ExitIcon, ExternalLinkIcon } from '@tuwaio/nova-core';
-import { cn, formatLabel, standardButtonClasses } from '@tuwaio/nova-core/utils';
+import { cn, formatLabel, safeHttpUrl, standardButtonClasses } from '@tuwaio/nova-core/utils';
 import { getAdapterFromConnectorType } from '@tuwaio/orbit-core';
 import { ComponentPropsWithoutRef, ComponentType, forwardRef, ReactNode, Ref, useCallback } from 'react';
 
@@ -235,10 +235,11 @@ const DefaultExplorerLink: React.FC<
   type,
   ...props
 }) => {
-  if (isValidUrl) {
+  const safeHref = isValidUrl ? safeHttpUrl(href) : undefined;
+  if (safeHref) {
     return (
       <a
-        href={href}
+        href={safeHref}
         className={cn(standardButtonClasses, className)}
         target="_blank"
         data-nova-external-link=""
@@ -356,32 +357,33 @@ export const ConnectedModalFooter = forwardRef<HTMLElement, ConnectedModalFooter
       }),
     };
 
+    // Ensure a custom fallback cannot inject a non-http(s) href into an ExplorerLink slot.
+    const safeFallback = safeHttpUrl(explorerUrlFallback) ?? '#';
+
     /**
      * Generate explorer URL for the current wallet address
-     * Memoized to prevent unnecessary recalculations
      */
-    /**
-     * Generate explorer URL for the current wallet address
-     */
-    const explorerUrl = (() => {
-      if (!activeConnection) return explorerUrlFallback;
+    const safeExplorerUrl = (() => {
+      if (!activeConnection) return undefined;
 
       try {
         const adapter = getAdapter(getAdapterFromConnectorType(activeConnection.connectorType));
-        return (
-          adapter?.getExplorerUrl(`/address/${activeConnection.address}`, activeConnection.chainId) ||
-          explorerUrlFallback
+        const rawUrl = adapter?.getExplorerUrl(
+          `/address/${encodeURIComponent(activeConnection.address)}`,
+          activeConnection.chainId,
         );
+        return safeHttpUrl(rawUrl);
       } catch (error) {
         console.warn('Failed to generate explorer URL:', error);
-        return explorerUrlFallback;
+        return undefined;
       }
     })();
 
     /**
      * Check if explorer URL is valid for link functionality
      */
-    const isValidExplorerUrl = explorerUrl !== '#' && explorerUrl !== explorerUrlFallback;
+    const isValidExplorerUrl = Boolean(safeExplorerUrl) && safeExplorerUrl !== safeFallback;
+    const explorerUrl = safeExplorerUrl ?? safeFallback;
 
     /**
      * Handle wallet disconnection with custom hooks

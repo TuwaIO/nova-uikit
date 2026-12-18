@@ -2,7 +2,7 @@
  * @file ConnectCard component with comprehensive customization options for wallet connection cards.
  */
 
-import { cn, formatLabel, isTouchDevice, NetworkIcon, NovaSetIcon } from '@tuwaio/nova-core';
+import { cn, formatLabel, isTouchDevice, NetworkIcon, NovaSetIcon, safeHttpUrl } from '@tuwaio/nova-core';
 import { getNetworkData, OrbitAdapter } from '@tuwaio/orbit-core';
 import React, { ComponentType, forwardRef, memo, useCallback } from 'react';
 
@@ -839,6 +839,9 @@ export const ConnectCard = memo(
         };
       })();
 
+      // Restrict external info links to explicit http(s) URLs.
+      const safeInfoLink = safeHttpUrl(infoLink);
+
       /**
        * Connect card data
        */
@@ -847,7 +850,7 @@ export const ConnectCard = memo(
         subtitle,
         isRecent,
         isTouch,
-        infoLink,
+        infoLink: safeInfoLink,
         adapters,
         isOnlyOneNetwork,
         ...networkStats,
@@ -993,7 +996,7 @@ export const ConnectCard = memo(
             </CustomTextContainer>
           </CustomContent>
 
-          {infoLink && (
+          {safeInfoLink && (
             <CustomInfoLink
               className={
                 customization?.classNames?.infoLink?.({ cardData }) ??
@@ -1002,7 +1005,7 @@ export const ConnectCard = memo(
                 )
               }
               onClick={handleInfoClick}
-              href={infoLink}
+              href={safeInfoLink}
               target="_blank"
               data-nova-external-link=""
               rel="noopener noreferrer"

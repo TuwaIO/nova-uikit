@@ -2,7 +2,7 @@
  * @file Disclaimer component with comprehensive customization options.
  */
 
-import { cn, formatLabel, primaryButtonClasses, standardButtonClasses } from '@tuwaio/nova-core/utils';
+import { cn, formatLabel, primaryButtonClasses, safeHttpUrl, standardButtonClasses } from '@tuwaio/nova-core/utils';
 import React, { ComponentType, forwardRef, useCallback, useEffect, useEffectEvent, useId } from 'react';
 
 import { useNovaConnectLabels } from '../../hooks/useNovaConnectLabels';
@@ -346,9 +346,15 @@ const DefaultLinkButton: React.FC<DisclaimerButtonProps> = ({
     return null;
   }
 
+  // Only render external anchors for explicit http(s) URLs.
+  const safeHref = safeHttpUrl(action);
+  if (!safeHref) {
+    return null;
+  }
+
   return (
     <a
-      href={action}
+      href={safeHref}
       target="_blank"
       data-nova-external-link=""
       rel="noopener noreferrer"
@@ -528,8 +534,11 @@ export const Disclaimer = forwardRef<HTMLDivElement, DisclaimerProps>(
         );
 
         if (isLinkAction) {
+          // Filter before handing off so custom LinkButton slots never receive unsafe schemes.
+          const safeHref = safeHttpUrl(action);
+          if (!safeHref) return null;
           return (
-            <CustomLinkButton action={action} aria-label={ariaLabel} data-testid={testId} className={buttonClasses}>
+            <CustomLinkButton action={safeHref} aria-label={ariaLabel} data-testid={testId} className={buttonClasses}>
               {buttonText}
             </CustomLinkButton>
           );

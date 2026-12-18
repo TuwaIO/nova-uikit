@@ -12,6 +12,7 @@ import {
   NetworkIcon,
   NovaSetIcon,
   QuasarLoader,
+  safeHttpUrl,
   TrashIcon,
   useCopyToClipboard,
   useNovaIcons,
@@ -920,10 +921,12 @@ const DefaultActiveConnectorRow = forwardRef<HTMLDivElement, ConnectorRowProps>(
       copy(fullAddress || address);
     };
 
+    const safeExplorerLink = safeHttpUrl(explorerLink);
+
     const handleExplorer = (e: React.MouseEvent) => {
       e.stopPropagation();
-      if (explorerLink) {
-        window.open(explorerLink, '_blank', 'noopener,noreferrer');
+      if (safeExplorerLink) {
+        window.open(safeExplorerLink, '_blank', 'noopener,noreferrer');
       }
     };
 
@@ -994,7 +997,7 @@ const DefaultActiveConnectorRow = forwardRef<HTMLDivElement, ConnectorRowProps>(
                 <CopyIcon copied={isCopied} className={cn('novacon:h-3 novacon:w-3', classNames?.copyIcon)} />
                 <MorphText>{isCopied ? labels.copied : labels.copy}</MorphText>
               </button>
-              {explorerLink && (
+              {safeExplorerLink && (
                 <button
                   onClick={handleExplorer}
                   className={cn(
@@ -1494,12 +1497,17 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
     }
   };
 
-  // `undefined` when the chain of the active connection has no block explorer
+  // `undefined` when the chain of the active connection has no valid http(s) block explorer
   const activeExplorerLink = (() => {
     if (!activeConnection?.connectorType) return undefined;
     try {
       const adapter = getAdapter(getAdapterFromConnectorType(activeConnection.connectorType));
-      return adapter?.getExplorerUrl?.(`/address/${activeConnection.address}`, setChainId(activeConnection.chainId));
+      return safeHttpUrl(
+        adapter?.getExplorerUrl?.(
+          `/address/${encodeURIComponent(activeConnection.address)}`,
+          setChainId(activeConnection.chainId),
+        ),
+      );
     } catch {
       return undefined;
     }
