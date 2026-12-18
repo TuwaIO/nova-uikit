@@ -127,6 +127,27 @@ describe('external URL validation in nova-connect', () => {
     onClick({ preventDefault: vi.fn() });
     expect(state.openSpy).toHaveBeenCalledTimes(1);
     expect(state.openSpy).toHaveBeenCalledWith('https://example.com/terms', '_blank', 'noopener,noreferrer');
+
+    // Same-origin single-slash root-relative paths are allowed, while protocol-relative and backslash paths are blocked.
+    state.openSpy.mockReset();
+    state.legal = { termsUrl: '/terms', privacyUrl: '//evil.com' };
+    const relativeTree = render(LegalDisclaimer, {
+      customization: {
+        handlers: {
+          onTermsClick: (_data, open) => {
+            open('//evil.com');
+            open('/\\evil.com');
+            open('/terms\x00');
+            open('/terms');
+          },
+        },
+      },
+    });
+    const relLinks = collectElements(relativeTree).filter((el) => typeof el.props.href === 'string');
+    expect(relLinks.map((el) => el.props.href)).toEqual(['/terms']);
+    (relLinks[0].props.onClick as (e: { preventDefault: () => void }) => void)({ preventDefault: vi.fn() });
+    expect(state.openSpy).toHaveBeenCalledTimes(1);
+    expect(state.openSpy).toHaveBeenCalledWith('/terms', '_blank', 'noopener,noreferrer');
   });
 
   it('omits Disclaimer link buttons for unsafe URLs (default and custom slots)', () => {
@@ -150,9 +171,26 @@ describe('external URL validation in nova-connect', () => {
     expect(actions).toHaveLength(1);
     const renderedAnchor = invokeElement(actions[0]) as AnyElement;
     expect(renderedAnchor.props.href).toBe('https://example.com/docs');
+
+    const relativeTree = render(renderFn(Disclaimer), {
+      title: 'About',
+      description: 'Details',
+      learnMoreAction: '/learn-more',
+      listAction: '/\\evil.com',
+    });
+    const relActions = collectElements(relativeTree).filter((el) => typeof el.props.action === 'string');
+    expect(relActions).toHaveLength(1);
+    expect((invokeElement(relActions[0]) as AnyElement).props.href).toBe('/learn-more');
+
+    const protoRelTree = render(renderFn(Disclaimer), {
+      title: 'About',
+      description: 'Details',
+      learnMoreAction: '//evil.com',
+    });
+    expect(collectElements(protoRelTree).filter((el) => typeof el.props.action === 'string')).toHaveLength(0);
   });
 
-  it('omits ConnectCard infoLink when scheme is not http(s)', () => {
+  it('omits ConnectCard infoLink when scheme is not http(s) (including relative paths)', () => {
     const unsafeTree = render(renderFn(ConnectCard), {
       onClick: vi.fn(),
       title: 'Wallet',
@@ -160,6 +198,14 @@ describe('external URL validation in nova-connect', () => {
       infoLink: 'javascript:alert(1)',
     });
     expect(collectElements(unsafeTree).filter((el) => typeof el.props.href === 'string')).toHaveLength(0);
+
+    const relativeTree = render(renderFn(ConnectCard), {
+      onClick: vi.fn(),
+      title: 'Wallet',
+      icon: null,
+      infoLink: '/wallet-info',
+    });
+    expect(collectElements(relativeTree).filter((el) => typeof el.props.href === 'string')).toHaveLength(0);
 
     const safeTree = render(renderFn(ConnectCard), {
       onClick: vi.fn(),

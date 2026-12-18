@@ -315,9 +315,9 @@ export function LegalDisclaimer({ customization }: LegalDisclaimerProps) {
   const { legal } = useNovaConnect();
   const labels = useNovaConnectLabels();
 
-  // Restrict legal links to explicit http(s) URLs before exposing them to anchors or custom slots.
-  const termsUrl = safeHttpUrl(legal?.termsUrl);
-  const privacyUrl = safeHttpUrl(legal?.privacyUrl);
+  // Restrict legal links to explicit http(s) URLs or single-slash same-origin paths before exposing them.
+  const termsUrl = safeHttpUrl(legal?.termsUrl, { allowRelativePath: true });
+  const privacyUrl = safeHttpUrl(legal?.privacyUrl, { allowRelativePath: true });
 
   // Return null if no valid legal links are provided
   if (!termsUrl && !privacyUrl) {
@@ -371,7 +371,7 @@ export function LegalDisclaimer({ customization }: LegalDisclaimerProps) {
     if (customHandlers?.onTermsClick) {
       e.preventDefault();
       customHandlers.onTermsClick(disclaimerData, (url) => {
-        const safeUrl = safeHttpUrl(url);
+        const safeUrl = safeHttpUrl(url, { allowRelativePath: true });
         if (safeUrl) {
           window.open(safeUrl, '_blank', 'noopener,noreferrer');
         }
@@ -384,7 +384,7 @@ export function LegalDisclaimer({ customization }: LegalDisclaimerProps) {
     if (customHandlers?.onPrivacyClick) {
       e.preventDefault();
       customHandlers.onPrivacyClick(disclaimerData, (url) => {
-        const safeUrl = safeHttpUrl(url);
+        const safeUrl = safeHttpUrl(url, { allowRelativePath: true });
         if (safeUrl) {
           window.open(safeUrl, '_blank', 'noopener,noreferrer');
         }

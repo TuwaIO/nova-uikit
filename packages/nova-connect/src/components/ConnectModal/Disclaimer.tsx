@@ -346,8 +346,8 @@ const DefaultLinkButton: React.FC<DisclaimerButtonProps> = ({
     return null;
   }
 
-  // Only render external anchors for explicit http(s) URLs.
-  const safeHref = safeHttpUrl(action);
+  // Only render link anchors for explicit http(s) URLs or single-slash same-origin paths.
+  const safeHref = safeHttpUrl(action, { allowRelativePath: true });
   if (!safeHref) {
     return null;
   }
@@ -534,8 +534,8 @@ export const Disclaimer = forwardRef<HTMLDivElement, DisclaimerProps>(
         );
 
         if (isLinkAction) {
-          // Filter before handing off so custom LinkButton slots never receive unsafe schemes.
-          const safeHref = safeHttpUrl(action);
+          // Filter before handing off so custom LinkButton slots never receive unsafe schemes or protocol-relative paths.
+          const safeHref = safeHttpUrl(action, { allowRelativePath: true });
           if (!safeHref) return null;
           return (
             <CustomLinkButton action={safeHref} aria-label={ariaLabel} data-testid={testId} className={buttonClasses}>
