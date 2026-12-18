@@ -3,7 +3,7 @@
  * was, and whether speed-up and cancel can be offered.
  */
 
-import { safeJsonStringify } from '@tuwaio/nova-core/utils';
+import { isUserRejection, safeJsonStringify } from '@tuwaio/nova-core/utils';
 import { errorChain, getWalletFromConnectorType } from '@tuwaio/orbit-core';
 import {
   EvmTransaction,
@@ -97,16 +97,7 @@ export function canSpeedUpTx<T extends Transaction>(tx: T | undefined): boolean 
   return !!tx && !!asEvm(tx).to;
 }
 
-/** A person pressing "reject" in the wallet needs no message about it. */
-export function isUserRejection(error: unknown): boolean {
-  for (const current of errorChain(error)) {
-    // Only errors: a raw `{ code: 4001 }` still reports, as this asks a person to see what happened
-    if (!(current instanceof Error)) return false;
-    const { name, message, code } = current as Error & { code?: number };
-    if (name === 'UserRejectedRequestError' || code === 4001 || /user rejected|user denied/i.test(message)) return true;
-  }
-  return false;
-}
+export { isUserRejection };
 
 /** Pulsar's own refusal of a nonce already used, with no wallet prompt, and what the wallet's node says of one. */
 const SETTLED_ERROR = 'NonceAlreadyUsedError';

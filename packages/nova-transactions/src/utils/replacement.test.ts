@@ -276,10 +276,31 @@ describe('isUserRejection', () => {
   it.each([
     [Object.assign(new Error('x'), { name: 'UserRejectedRequestError' }), true],
     [new Error('User rejected the request.'), true],
+    [{ code: 4001 }, true],
+    [{ code: '4001' }, true],
+    [new Error('outer', { cause: { code: 4001 } }), true],
+    [Object.assign(new Error('x'), { code: 'ACTION_REJECTED' }), true],
+    [{ code: 5000, message: 'WalletConnect error' }, true],
+    [new Error('Request was rejected'), true],
+    [{ code: 27013, message: 'Ledger rejected' }, true],
+    [new Error('Transaction was rejected'), true],
+    [new Error('Approval Denied'), true],
+    [new Error('User declined the request'), true],
+    [new Error('User cancelled'), true],
+    [new Error('User canceled'), true],
+    [{ message: 'generic', shortMessage: 'User rejected the request.' }, true],
+    [new Error('outer', { cause: new Error('mid', { cause: { code: 4001 } }) }), true],
     [new Error('replacement transaction underpriced'), false],
+    [new Error('The wallet refused the chain'), false],
     ['not an error', false],
   ])('%s', (error, expected) => {
     expect(isUserRejection(error)).toBe(expected);
+  });
+
+  it('guards against circular cause chains', () => {
+    const cyclic: Record<string, unknown> = { message: 'RPC timeout' };
+    cyclic.cause = cyclic;
+    expect(isUserRejection(cyclic)).toBe(false);
   });
 });
 
