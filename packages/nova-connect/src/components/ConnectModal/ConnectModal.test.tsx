@@ -226,3 +226,157 @@ describe('ConnectModal timers and back navigation', () => {
     expect(state.modal.setIsConnectModalOpen).not.toHaveBeenCalledWith(false);
   });
 });
+
+describe('ConnectModal impersonation flow', () => {
+  const VALID_SOLANA = 'So11111111111111111111111111111111111111112';
+  const VALID_EVM = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
+  const originalWindow = globalThis.window;
+
+  function createMemoryStorage() {
+    const map = new Map<string, string>();
+    return {
+      getItem: (key: string) => map.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        map.set(key, value);
+      },
+      removeItem: (key: string) => {
+        map.delete(key);
+      },
+      clear: () => {
+        map.clear();
+      },
+      key: (index: number) => Array.from(map.keys())[index] ?? null,
+      get length() {
+        return map.size;
+      },
+    };
+  }
+
+  beforeEach(() => {
+    const localStorage = createMemoryStorage();
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      writable: true,
+      value: { localStorage },
+    });
+    storeState.connect.mockReset();
+    storeState.resetConnectionError.mockReset();
+    storeState.connectionError = undefined;
+    storeState.activeConnection = undefined;
+    state.wallets = {
+      evm: [{ name: 'Impersonated Connector', adapter: OrbitAdapter.EVM }],
+      solana: [{ name: 'Impersonated Connector', adapter: OrbitAdapter.SOLANA }],
+    };
+    state.listeners.clear();
+    state.modal = {
+      isConnectModalOpen: true,
+      connectModalContentType: 'impersonate',
+      selectedAdapter: OrbitAdapter.SOLANA,
+      activeConnector: 'impersonatedwallet',
+      impersonatedAddress: VALID_SOLANA,
+      isConnected: false,
+      setIsConnectModalOpen: vi.fn(),
+      setConnectModalContentType: vi.fn(),
+      setActiveConnector: vi.fn(),
+      setImpersonatedAddress: vi.fn(),
+      setIsConnected: vi.fn(),
+      setSelectedAdapter: vi.fn(),
+    };
+  });
+
+  afterEach(() => {
+    unmount();
+    if (originalWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        writable: true,
+        value: originalWindow,
+      });
+    }
+  });
+
+  const findActionButton = (tree: unknown) =>
+    elements(tree).find((el) => 'buttonConfig' in el.props && typeof el.props.onClick === 'function');
+
+  it('stores a valid Solana address under satellite-connect:impersonatedSolanaAddress and connects solana:impersonatedwallet', async () => {
+    const tree = render(modal, { solanaRPCUrls: { devnet: 'https://api.devnet.solana.com' } });
+    const button = findActionButton(tree);
+    expect(button).toBeDefined();
+    expect(button?.props.disabled).toBe(false);
+
+    await (button?.props.onClick as () => Promise<void>)();
+
+    expect(globalThis.window.localStorage.getItem('satellite-connect:impersonatedSolanaAddress')).toBe(VALID_SOLANA);
+    expect(globalThis.window.localStorage.getItem('satellite-connect:impersonatedAddress')).toBeNull();
+    expect(state.modal.setConnectModalContentType).toHaveBeenCalledWith('connecting');
+    expect(storeState.connect).toHaveBeenCalledWith({
+      connectorType: 'solana:impersonatedwallet',
+      chainId: 'devnet',
+    });
+  });
+
+  it('rejects EVM addresses on the Solana impersonate screen without writing storage or connecting', async () => {
+    state.modal.impersonatedAddress = VALID_EVM;
+
+    const tree = render(modal, { solanaRPCUrls: { devnet: 'https://api.devnet.solana.com' } });
+    const button = findActionButton(tree);
+    expect(button?.props.disabled).toBe(true);
+
+    await (button?.props.onClick as () => Promise<void>)();
+
+    expect(globalThis.window.localStorage.getItem('satellite-connect:impersonatedSolanaAddress')).toBeNull();
+    expect(globalThis.window.localStorage.getItem('satellite-connect:impersonatedAddress')).toBeNull();
+    expect(storeState.connect).not.toHaveBeenCalled();
+  });
+
+  it('keeps EVM impersonate writing satellite-connect:impersonatedAddress and connecting evm:impersonatedwallet', async () => {
+    state.modal.selectedAdapter = OrbitAdapter.EVM;
+    state.modal.impersonatedAddress = VALID_EVM;
+
+    const tree = render(modal, { appChains: [{ id: 1 }] });
+    const button = findActionButton(tree);
+    expect(button?.props.disabled).toBe(false);
+
+    await (button?.props.onClick as () => Promise<void>)();
+
+    expect(globalThis.window.localStorage.getItem('satellite-connect:impersonatedAddress')).toBe(VALID_EVM);
+    expect(globalThis.window.localStorage.getItem('satellite-connect:impersonatedSolanaAddress')).toBeNull();
+    expect(storeState.connect).toHaveBeenCalledWith({
+      connectorType: 'evm:impersonatedwallet',
+      chainId: 1,
+    });
+  });
+
+  it('routes multi-network Impersonated Connector through network selection and opens impersonate for the chosen network', async () => {
+    state.modal.connectModalContentType = 'connectors';
+    state.modal.selectedAdapter = undefined;
+
+    const connectorsTree = render(modal, {
+      appChains: [{ id: 1 }],
+      solanaRPCUrls: { devnet: 'https://api.devnet.solana.com' },
+    });
+    const selections = ofType(connectorsTree, ConnectorsSelections);
+    const onClick = selections?.props.onClick as (connector: { name: string; adapters: OrbitAdapter[] }) => void;
+
+    onClick({ name: 'Impersonated Connector', adapters: [OrbitAdapter.EVM, OrbitAdapter.SOLANA] });
+    expect(state.modal.setConnectModalContentType).toHaveBeenCalledWith('network');
+
+    state.modal.connectModalContentType = 'network';
+    state.modal.activeConnector = 'impersonatedwallet';
+    const networkTree = render(modal, {
+      appChains: [{ id: 1 }],
+      solanaRPCUrls: { devnet: 'https://api.devnet.solana.com' },
+    });
+    const networkSelections = elements(networkTree).find((el) => el.props.activeConnector === 'impersonatedwallet');
+    await (networkSelections?.props.onClick as (adapter: OrbitAdapter, connectorType: string) => Promise<void>)(
+      OrbitAdapter.SOLANA,
+      'solana:impersonatedwallet',
+    );
+
+    expect(state.modal.setSelectedAdapter).toHaveBeenCalledWith(OrbitAdapter.SOLANA);
+    expect(state.modal.setConnectModalContentType).toHaveBeenCalledWith('impersonate');
+    expect(storeState.connect).not.toHaveBeenCalled();
+  });
+});

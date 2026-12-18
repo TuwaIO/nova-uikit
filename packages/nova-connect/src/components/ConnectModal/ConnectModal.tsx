@@ -18,8 +18,6 @@ import {
   getConnectorTypeFromName,
   getNetworkData,
   IMPERSONATED_CONNECTOR_ID,
-  impersonatedHelpers,
-  isAddress,
   OrbitAdapter,
   TuwaErrorState,
   waitFor,
@@ -42,7 +40,9 @@ import { useWalletConnectors } from '../../hooks/useWalletConnectors';
 import { Connector, SatelliteStoreContext, useSatelliteConnectStore } from '../../satellite';
 import { InitialChains } from '../../types';
 import { getConnectChainId, getFilteredConnectors } from '../../utils';
+import { isValidImpersonatedAddress, setImpersonatedAddressForAdapter } from '../../utils/impersonated';
 import { isConnectedAfterAttempt } from '../../utils/isConnectedAfterAttempt';
+import { isImpersonatedConnector } from '../ConnectedModal/connectorName';
 import { AboutWallets, AboutWalletsCustomization } from './AboutWallets';
 import { Connecting, ConnectingCustomization } from './Connecting';
 import { ConnectorsSelections, ConnectorsSelectionsCustomization } from './ConnectorsSelections';
@@ -445,9 +445,9 @@ export type ConnectModalCustomization = {
        */
       about?: (modalData: ConnectModalData) => void;
       /**
-       * Replaces "Connect" of the impersonation form. By default it checks the address, saves it to `localStorage`
-       * (`satellite-connect:impersonatedAddress`, through `impersonatedHelpers` of `@tuwaio/orbit-core`) and connects
-       * the impersonated connector.
+       * Replaces "Connect" of the impersonation form. By default it validates the address for the selected network,
+       * saves it to `localStorage` (`satellite-connect:impersonatedAddress` for EVM or
+       * `satellite-connect:impersonatedSolanaAddress` for Solana) and connects the impersonated connector.
        *
        * @param modalData - State of the modal.
        * @returns Resolves when the action finishes.
@@ -1009,11 +1009,16 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
   const handleNetworkClick = useCallback(
     async (adapter: OrbitAdapter, connectorType: ConnectorType) => {
       setSelectedAdapter(adapter);
+      if (activeConnector === IMPERSONATED_CONNECTOR_ID || isImpersonatedConnector(connectorType)) {
+        setImpersonatedAddress('');
+        setConnectModalContentType('impersonate');
+        return;
+      }
       setConnectModalContentType('connecting');
       await handleConnect(connectorType, adapter);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [handleConnect],
+    [activeConnector, handleConnect],
   );
 
   /**
@@ -1028,8 +1033,6 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
         setConnectModalContentType(
           formatConnectorName(connector.name) === IMPERSONATED_CONNECTOR_ID ? 'impersonate' : 'connecting',
         );
-      } else if (formatConnectorName(connector.name) === IMPERSONATED_CONNECTOR_ID) {
-        setConnectModalContentType('impersonate');
       } else {
         setConnectModalContentType('network');
       }
@@ -1175,27 +1178,29 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
             }
           },
         };
-      case 'impersonate':
+      case 'impersonate': {
+        const targetAdapter = selectedAdapter ?? OrbitAdapter.EVM;
+        const trimmedAddress = impersonatedAddress.trim();
+        const isAddressValid = isValidImpersonatedAddress(trimmedAddress, targetAdapter);
         return {
           title: labels.connect,
-          // A click on an empty field would do nothing, and say nothing
-          disabled: !handlers.onActionClick?.impersonate && !impersonatedAddress.trim(),
+          // A click on an empty or mismatched address would do nothing, and say nothing
+          disabled: !handlers.onActionClick?.impersonate && (!trimmedAddress || !isAddressValid || !!connectionError),
           onClick: async () => {
             if (handlers.onActionClick?.impersonate) {
               await handlers.onActionClick.impersonate(modalData);
             } else {
-              const trimmedAddress = impersonatedAddress.trim();
-              if (connectionError || !trimmedAddress || !isAddress(trimmedAddress) || !!activeConnection?.isConnected)
-                return;
-              impersonatedHelpers.setImpersonated(trimmedAddress);
+              if (connectionError || !trimmedAddress || !isAddressValid || !!activeConnection?.isConnected) return;
+              setImpersonatedAddressForAdapter(trimmedAddress, targetAdapter);
               setConnectModalContentType('connecting');
               await handleConnect(
-                getConnectorTypeFromName(selectedAdapter ?? OrbitAdapter.EVM, activeConnector ?? '') as ConnectorType,
-                selectedAdapter ?? OrbitAdapter.EVM,
+                getConnectorTypeFromName(targetAdapter, activeConnector || IMPERSONATED_CONNECTOR_ID) as ConnectorType,
+                targetAdapter,
               );
             }
           },
         };
+      }
       case 'connecting':
         return connectionError && selectedAdapter && activeConnector
           ? {

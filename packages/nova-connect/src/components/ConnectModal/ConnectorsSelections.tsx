@@ -986,7 +986,7 @@ export const ConnectorsSelections = memo(
                   </CustomImpersonateTitle>
                   <ConnectCard
                     icon={<WalletIcon name={IMPERSONATED_CONNECTOR_ID} />}
-                    adapters={!selectedAdapter ? [OrbitAdapter.EVM] : undefined}
+                    adapters={!selectedAdapter ? impersonateData.connector.adapters : undefined}
                     onClick={handleImpersonateClickWrapper}
                     title={labels.impersonate}
                     subtitle={labels.readOnlyMode}

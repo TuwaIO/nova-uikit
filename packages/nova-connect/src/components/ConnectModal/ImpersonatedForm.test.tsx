@@ -38,11 +38,25 @@ const findInput = (node: unknown): Element | undefined => {
 };
 
 const ADDRESS = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
+const SOLANA_ADDRESS = 'So11111111111111111111111111111111111111112';
+const SOLANA_OVERFLOW = 'z'.repeat(44);
+
+/** Walks the element tree and returns all valid React elements. */
+const collectElements = (node: unknown): Element[] => {
+  if (!isValidElement(node)) return [];
+  const element = node as Element;
+  const children = ([] as unknown[]).concat(element.props.children).flat();
+  return [element, ...children.flatMap(collectElements)];
+};
 
 describe('ImpersonateForm', () => {
   afterEach(() => {
     unmount();
     vi.useRealTimers();
+    store.getAdapter = () => undefined;
+    store.activeConnection = undefined;
+    store.setConnectionError.mockClear();
+    store.resetConnectionError.mockClear();
   });
 
   it('validates the first change of the field, or Connect stays disabled after an address set in one go', async () => {
@@ -56,6 +70,167 @@ describe('ImpersonateForm', () => {
     await vi.advanceTimersByTimeAsync(600);
 
     expect(setImpersonatedAddress).toHaveBeenCalledWith(ADDRESS);
+  });
+
+  describe('Solana view-only impersonation', () => {
+    const component = (ImpersonateForm as unknown as { render: (p: ImpersonateFormProps) => unknown }).render;
+
+    it('accepts a valid 32-byte Base58 Solana address', async () => {
+      vi.useFakeTimers();
+      const setImpersonatedAddress = vi.fn();
+      const props = {
+        impersonatedAddress: '',
+        setImpersonatedAddress,
+        selectedAdapter: OrbitAdapter.SOLANA,
+      } as ImpersonateFormProps;
+
+      const input = findInput(render(component, props));
+      (input?.props.onChange as (event: unknown) => void)({ target: { value: SOLANA_ADDRESS } });
+      await vi.advanceTimersByTimeAsync(600);
+
+      expect(setImpersonatedAddress).toHaveBeenLastCalledWith(SOLANA_ADDRESS);
+      expect(store.setConnectionError).not.toHaveBeenCalled();
+    });
+
+    it('rejects EVM 0x addresses and non-32-byte Base58 strings on Solana', async () => {
+      vi.useFakeTimers();
+      const setImpersonatedAddress = vi.fn();
+      const props = {
+        impersonatedAddress: '',
+        setImpersonatedAddress,
+        selectedAdapter: OrbitAdapter.SOLANA,
+      } as ImpersonateFormProps;
+
+      const input = findInput(render(component, props));
+      (input?.props.onChange as (event: unknown) => void)({ target: { value: ADDRESS } });
+      await vi.advanceTimersByTimeAsync(600);
+
+      expect(setImpersonatedAddress).not.toHaveBeenCalledWith(ADDRESS);
+      expect(store.setConnectionError).toHaveBeenCalledWith(
+        expect.objectContaining({ message: defaultLabels.impersonateAddressNotCorrect }),
+      );
+
+      store.setConnectionError.mockClear();
+      (findInput(render(component, props))?.props.onChange as (event: unknown) => void)({
+        target: { value: SOLANA_OVERFLOW },
+      });
+      await vi.advanceTimersByTimeAsync(600);
+
+      expect(setImpersonatedAddress).not.toHaveBeenCalledWith(SOLANA_OVERFLOW);
+      expect(store.setConnectionError).toHaveBeenCalledWith(
+        expect.objectContaining({ message: defaultLabels.impersonateAddressNotCorrect }),
+      );
+    });
+
+    it('rejects Solana Base58 addresses when impersonating on EVM', async () => {
+      vi.useFakeTimers();
+      const setImpersonatedAddress = vi.fn();
+      const props = {
+        impersonatedAddress: '',
+        setImpersonatedAddress,
+        selectedAdapter: OrbitAdapter.EVM,
+      } as ImpersonateFormProps;
+
+      const input = findInput(render(component, props));
+      (input?.props.onChange as (event: unknown) => void)({ target: { value: SOLANA_ADDRESS } });
+      await vi.advanceTimersByTimeAsync(600);
+
+      expect(setImpersonatedAddress).not.toHaveBeenCalledWith(SOLANA_ADDRESS);
+      expect(store.setConnectionError).toHaveBeenCalledWith(
+        expect.objectContaining({ message: defaultLabels.impersonateAddressNotCorrect }),
+      );
+    });
+
+    it('shows the view-only notice and links it via aria-describedby on Solana, with a Solana placeholder', () => {
+      const tree = render(component, {
+        impersonatedAddress: '',
+        setImpersonatedAddress: vi.fn(),
+        selectedAdapter: OrbitAdapter.SOLANA,
+      });
+
+      const all = collectElements(tree);
+      const notice = all.find((el) => el.props.role === 'note');
+      const input = findInput(tree);
+
+      expect(notice).toBeDefined();
+      expect(notice?.props.children).toBe(defaultLabels.solanaImpersonateReadOnlyNotice);
+      expect(input?.props['aria-describedby']).toContain(String(notice?.props.id));
+      expect(input?.props.placeholder).toBe(defaultLabels.solanaAddressPlaceholder);
+      expect(input?.props.placeholder).not.toContain('0x');
+    });
+
+    it('does not show the Solana view-only notice on EVM', () => {
+      const tree = render(component, {
+        impersonatedAddress: '',
+        setImpersonatedAddress: vi.fn(),
+        selectedAdapter: OrbitAdapter.EVM,
+      });
+
+      const all = collectElements(tree);
+      expect(all.find((el) => el.props.role === 'note')).toBeUndefined();
+      expect(findInput(tree)?.props.placeholder).toBe(defaultLabels.walletAddressPlaceholder);
+    });
+
+    it('rejects .eth names on Solana, rejects .sol names on EVM, and validates resolved SNS addresses', async () => {
+      vi.useFakeTimers();
+      const getAddress = vi.fn(async (name: string) => (name === 'good.sol' ? SOLANA_ADDRESS : ADDRESS));
+      store.getAdapter = () => ({ getAddress, getName: vi.fn() });
+
+      const setSolana = vi.fn();
+      const solanaProps = {
+        impersonatedAddress: '',
+        setImpersonatedAddress: setSolana,
+        selectedAdapter: OrbitAdapter.SOLANA,
+      } as ImpersonateFormProps;
+
+      // .eth name rejected on Solana without calling getAddress
+      (findInput(render(component, solanaProps))?.props.onChange as (event: unknown) => void)({
+        target: { value: 'alice.eth' },
+      });
+      await vi.advanceTimersByTimeAsync(600);
+      expect(getAddress).not.toHaveBeenCalled();
+      expect(store.setConnectionError).toHaveBeenCalledWith(
+        expect.objectContaining({ message: defaultLabels.impersonateAddressNotCorrect }),
+      );
+
+      // .sol name resolving to EVM address rejected on Solana
+      store.setConnectionError.mockClear();
+      (findInput(render(component, solanaProps))?.props.onChange as (event: unknown) => void)({
+        target: { value: 'bad.sol' },
+      });
+      await vi.advanceTimersByTimeAsync(600);
+      expect(setSolana).not.toHaveBeenCalledWith(ADDRESS);
+      expect(store.setConnectionError).toHaveBeenCalledWith(
+        expect.objectContaining({ message: defaultLabels.impersonateAddressNotCorrect }),
+      );
+
+      // .sol name resolving to valid Solana address accepted
+      store.setConnectionError.mockClear();
+      (findInput(render(component, solanaProps))?.props.onChange as (event: unknown) => void)({
+        target: { value: 'good.sol' },
+      });
+      await vi.advanceTimersByTimeAsync(600);
+      expect(setSolana).toHaveBeenLastCalledWith(SOLANA_ADDRESS);
+      expect(store.setConnectionError).not.toHaveBeenCalled();
+
+      // .sol name rejected on EVM
+      unmount();
+      getAddress.mockClear();
+      store.setConnectionError.mockClear();
+      const evmProps = {
+        impersonatedAddress: '',
+        setImpersonatedAddress: vi.fn(),
+        selectedAdapter: OrbitAdapter.EVM,
+      } as ImpersonateFormProps;
+      (findInput(render(component, evmProps))?.props.onChange as (event: unknown) => void)({
+        target: { value: 'good.sol' },
+      });
+      await vi.advanceTimersByTimeAsync(600);
+      expect(getAddress).not.toHaveBeenCalled();
+      expect(store.setConnectionError).toHaveBeenCalledWith(
+        expect.objectContaining({ message: defaultLabels.impersonateAddressNotCorrect }),
+      );
+    });
   });
 
   describe('with names', () => {
