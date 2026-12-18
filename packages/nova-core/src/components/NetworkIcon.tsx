@@ -66,7 +66,6 @@ export function NetworkIcon({ chainId, variant = 'background', className, remote
 
   // Resolve icon ID for the library
   const iconId = typeof networkId === 'string' ? networkId : chainInfo.filePath;
-  const githubSrc = `networks/${variant}/${formatIconNameForGithub(iconId)}`;
 
   // If network not found in @web3icons/common metadata, skip the icon library entirely
   // This avoids the async flash from the dynamic component for icons we know don't exist
@@ -76,10 +75,15 @@ export function NetworkIcon({ chainId, variant = 'background', className, remote
 
   if (isUnknownNetwork || !iconPath) {
     // For numeric chainId we can't resolve the icon name, show placeholder
-    // For string chainId (e.g., "base"), try GitHub fallback as the name might match
+    // For string chainId (e.g., "base"), validate strictly before building a GitHub URL to prevent path traversal
     if (typeof chainId === 'number') {
       return <FallbackIcon content="?" className={className} />;
     }
+    const fileName = formatIconNameForGithub(iconId.trim());
+    if (!/^[a-z0-9-]+\.svg$/.test(fileName) || !['background', 'branded', 'mono'].includes(variant)) {
+      return <FallbackIcon content="?" className={className} />;
+    }
+    const githubSrc = `networks/${variant}/${fileName}`;
     return (
       <GithubFallbackIcon
         githubSrc={githubSrc}

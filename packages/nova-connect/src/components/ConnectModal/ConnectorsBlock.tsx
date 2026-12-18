@@ -5,7 +5,6 @@
 import { cn, formatLabel, isTouchDevice } from '@tuwaio/nova-core/utils';
 import {
   ConnectorType,
-  delay,
   formatConnectorName,
   getConnectorTypeFromName,
   OrbitAdapter,
@@ -13,7 +12,7 @@ import {
   recentlyConnectedConnectorsListHelpers,
   waitFor,
 } from '@tuwaio/orbit-core';
-import React, { ComponentType, forwardRef, memo, useCallback, useContext, useMemo, useRef } from 'react';
+import React, { ComponentType, forwardRef, memo, useCallback, useContext, useRef, useState } from 'react';
 
 import { useNovaConnectLabels } from '../../hooks/useNovaConnectLabels';
 import { SatelliteStoreContext, useSatelliteConnectStore } from '../../satellite';
@@ -307,7 +306,7 @@ export type ConnectorsBlockCustomization = {
  */
 export interface ConnectorsBlockProps extends Pick<
   ConnectorsSelectionsProps,
-  'setIsOpen' | 'setIsConnected' | 'onClick' | 'appChains' | 'solanaRPCUrls'
+  'setIsOpen' | 'setIsConnected' | 'onClick' | 'onConnect' | 'appChains' | 'solanaRPCUrls'
 > {
   /** Currently selected network adapter */
   selectedAdapter: OrbitAdapter | undefined;
@@ -444,6 +443,7 @@ export const ConnectorsBlock = memo(
         setIsConnected,
         setIsOpen,
         onClick,
+        onConnect,
         title,
         isTitleBold = false,
         isOnlyOneNetwork = false,
@@ -453,6 +453,9 @@ export const ConnectorsBlock = memo(
     ) => {
       const isMountedRef = useRef(true);
       const connectInProgressRef = useRef(false);
+      // Attempt counter and timer handles so unmount cancels standalone close timers
+      const connectAttemptRef = useRef(0);
+      const closeTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
       // Extract customization options
       const {
@@ -479,13 +482,21 @@ export const ConnectorsBlock = memo(
       const store = useContext(SatelliteStoreContext);
 
       /**
-       * Memoized recent wallets data with proper type handling
+       * Recent wallets data, kept in sync across tabs via storage events
        */
-      const recentWallets = useMemo(() => {
-        const sortedConnectors = recentlyConnectedConnectorsListHelpers.getConnectorsSortedByTime();
-        // Take top 3 most recent
-        const top3Recent = sortedConnectors.slice(0, 3);
-        return top3Recent;
+      const [recentWallets, setRecentWallets] = useState<[ConnectorType, RecentlyConnectedConnectorData][]>(() =>
+        recentlyConnectedConnectorsListHelpers.getConnectorsSortedByTime().slice(0, 3),
+      );
+
+      React.useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onStorage = (event: StorageEvent) => {
+          if (event.key === null || event.key === recentlyConnectedConnectorsListHelpers.STORAGE_KEY) {
+            setRecentWallets(recentlyConnectedConnectorsListHelpers.getConnectorsSortedByTime().slice(0, 3));
+          }
+        };
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
       }, []);
 
       /**
@@ -570,19 +581,32 @@ export const ConnectorsBlock = memo(
 
             onClick(group);
 
+            if (onConnect) {
+              await onConnect(connectorType, targetAdapter);
+              return;
+            }
+
+            const attemptId = ++connectAttemptRef.current;
+            for (const timer of closeTimersRef.current) clearTimeout(timer);
+            closeTimersRef.current = [];
+
             await connect({
               connectorType,
               chainId: getConnectChainId({ appChains, selectedAdapter: targetAdapter, solanaRPCUrls }),
             });
 
+            if (!isMountedRef.current || connectAttemptRef.current !== attemptId) return;
             if (!store || !isConnectedAfterAttempt(store.getState(), connectorType)) return;
             await waitFor(() => store.getState().activeConnection?.isConnected);
+            if (!isMountedRef.current || connectAttemptRef.current !== attemptId) return;
             setIsConnected(true);
-            const modalCloseTime = setTimeout(() => setIsOpen(false), 400);
-            const isConnectedTimer = setTimeout(() => setIsConnected(false), 500);
-            await delay(null, 500);
-            clearTimeout(modalCloseTime);
-            clearTimeout(isConnectedTimer);
+            const modalCloseTimer = setTimeout(() => {
+              if (isMountedRef.current && connectAttemptRef.current === attemptId) setIsOpen(false);
+            }, 400);
+            const isConnectedTimer = setTimeout(() => {
+              if (isMountedRef.current && connectAttemptRef.current === attemptId) setIsConnected(false);
+            }, 500);
+            closeTimersRef.current = [modalCloseTimer, isConnectedTimer];
           } catch (error) {
             console.error('Connection error:', error);
           } finally {
@@ -590,7 +614,7 @@ export const ConnectorsBlock = memo(
           }
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [selectedAdapter, onClick, connect, appChains, solanaRPCUrls, setIsConnected, setIsOpen],
+        [selectedAdapter, onClick, onConnect, connect, appChains, solanaRPCUrls, setIsConnected, setIsOpen],
       );
 
       /**
@@ -638,6 +662,9 @@ export const ConnectorsBlock = memo(
         return () => {
           isMountedRef.current = false;
           connectInProgressRef.current = false;
+          connectAttemptRef.current += 1;
+          for (const timer of closeTimersRef.current) clearTimeout(timer);
+          closeTimersRef.current = [];
         };
       }, []);
 

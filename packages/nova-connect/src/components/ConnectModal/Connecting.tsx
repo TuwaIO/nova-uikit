@@ -2,7 +2,7 @@
  * @file Connecting component with comprehensive customization options and connection status display.
  */
 
-import { cn, DrawnCheck, DrawnCross, formatLabel, MorphText } from '@tuwaio/nova-core';
+import { cn, DrawnCheck, DrawnCross, formatLabel, MorphText, safeJsonStringify } from '@tuwaio/nova-core';
 import { formatConnectorName, getNetworkData, OrbitAdapter } from '@tuwaio/orbit-core';
 import React, { ComponentType, forwardRef, memo, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 
@@ -944,7 +944,7 @@ export const Connecting = memo(
                   {labels.copyRawError}
                 </summary>
                 <pre className="novacon:mt-2 novacon:p-3 novacon:bg-[var(--tuwa-bg-muted)] novacon:rounded-[var(--tuwa-rounded-corners)] novacon:text-xs novacon:font-mono novacon:text-[var(--tuwa-text-secondary)] novacon:overflow-auto novacon:max-h-32">
-                  {JSON.stringify(connectionError, null, 2)}
+                  {safeJsonStringify(connectionError, 2)}
                 </pre>
               </CustomErrorDetails>
             )}

@@ -17,6 +17,7 @@ import {
   NovaSetIcon,
   QuasarLoader,
   safeHttpUrl,
+  safeJsonStringify,
   StatusEdge,
   StatusTone,
   useCopyToClipboard,
@@ -302,7 +303,8 @@ const DefaultMetadataRow = ({ label, children, className, classNames }: Metadata
 const DefaultJsonBlock = ({ label, data, className, classNames }: JsonBlockProps) => {
   const { actions } = useLabels();
   if (!data || (typeof data === 'object' && Object.keys(data as object).length === 0)) return null;
-  const jsonStr = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  // Safe serialization prevents crashes when transaction payloads contain BigInt or circular values
+  const jsonStr = typeof data === 'string' ? data : safeJsonStringify(data, 2);
 
   return (
     <div

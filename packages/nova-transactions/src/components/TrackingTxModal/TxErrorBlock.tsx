@@ -2,7 +2,7 @@
  * @file This file contains the `TxErrorBlock` component for displaying transaction error messages.
  */
 
-import { cn, CopyIcon, NovaSetIcon, useCopyToClipboard } from '@tuwaio/nova-core';
+import { cn, CopyIcon, NovaSetIcon, safeJsonStringify, useCopyToClipboard } from '@tuwaio/nova-core';
 import type { TuwaErrorState } from '@tuwaio/orbit-core';
 import { useMemo } from 'react';
 
@@ -56,7 +56,8 @@ export function TxErrorBlock({ error, className, classNames }: TxErrorBlockProps
     if (typeof error === 'string') return { displayMessage: error, copyMessage: error };
     return {
       displayMessage: error.message,
-      copyMessage: JSON.stringify(error.raw, null, 2),
+      // Safe serialization avoids crashing on BigInt fields or circular refs in provider errors
+      copyMessage: safeJsonStringify(error.raw, 2),
     };
   }, [error]);
 

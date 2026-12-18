@@ -4,25 +4,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultLabels } from '../../i18n/en';
 import { render, unmount } from '../../testing/hookHarness';
 
-vi.mock('react', async (importOriginal) => {
-  const { hooks } = await import('../../testing/hookHarness');
-  // `useContext` reads the Satellite store context, not used here
-  return { ...(await importOriginal<typeof import('react')>()), ...hooks, useContext: () => null };
-});
-
 const { state } = vi.hoisted(() => ({
   state: {
     modal: {} as Record<string, unknown>,
     wallets: { evm: [], solana: [] } as Record<'evm' | 'solana', { name: string; adapter: string }[]>,
     listeners: new Set<() => void>(),
+    store: {} as Record<string, unknown>,
   },
 }));
 
+vi.mock('react', async (importOriginal) => {
+  const { hooks } = await import('../../testing/hookHarness');
+  return {
+    ...(await importOriginal<typeof import('react')>()),
+    ...hooks,
+    useContext: () => ({ getState: () => state.store }),
+  };
+});
+
 // The store of a page whose wagmi config is not hydrated yet when the modal opens: Solana wallets only
 const storeState = {
-  connectionError: undefined,
+  connectionError: undefined as unknown,
   connect: vi.fn(),
-  activeConnection: undefined,
+  resetConnectionError: vi.fn(),
+  activeConnection: undefined as Record<string, unknown> | undefined,
   getConnectors: () => ({ evm: [...state.wallets.evm], solana: [...state.wallets.solana] }),
   watchConnectors: (onChange: () => void) => {
     state.listeners.add(onChange);
@@ -31,6 +36,7 @@ const storeState = {
     };
   },
 };
+state.store = storeState;
 
 vi.mock('../../hooks', () => ({
   useNovaConnectLabels: () => defaultLabels,
@@ -44,6 +50,7 @@ vi.mock('../../satellite', () => ({
 
 import { ConnectModal } from './ConnectModal';
 import { ConnectorsSelections } from './ConnectorsSelections';
+import { NetworkSelections } from './NetworkSelections';
 import { NetworkTabs } from './NetworkTabs';
 
 type Element = { type: unknown; props: Record<string, unknown> & { children?: unknown } };
@@ -119,5 +126,103 @@ describe('ConnectModal wallet list', () => {
     const second = ofType(render(modal, {}), ConnectorsSelections)?.props.connectors;
 
     expect(second).toBe(first);
+  });
+});
+
+describe('ConnectModal timers and back navigation', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    storeState.connect.mockReset();
+    storeState.resetConnectionError.mockReset();
+    storeState.connectionError = undefined;
+    storeState.activeConnection = undefined;
+    state.wallets = {
+      evm: [{ name: 'MetaMask', adapter: OrbitAdapter.EVM }],
+      solana: [],
+    };
+    state.modal = {
+      isConnectModalOpen: true,
+      connectModalContentType: 'connecting',
+      selectedAdapter: OrbitAdapter.EVM,
+      activeConnector: 'metamask',
+      impersonatedAddress: '',
+      isConnected: false,
+      setIsConnectModalOpen: vi.fn(),
+      setConnectModalContentType: vi.fn(),
+      setActiveConnector: vi.fn(),
+      setImpersonatedAddress: vi.fn(),
+      setIsConnected: vi.fn(),
+      setSelectedAdapter: vi.fn(),
+    };
+  });
+
+  afterEach(() => {
+    unmount();
+    vi.useRealTimers();
+  });
+
+  it('calls resetConnectionError when navigating back', () => {
+    const tree = render(modal, {});
+    const backBtn = elements(tree).find((el) => el.props['aria-label'] === defaultLabels.backToPreviousStep);
+    expect(backBtn).toBeDefined();
+
+    (backBtn!.props.onClick as () => void)();
+    expect(storeState.resetConnectionError).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels 400ms and 500ms close timers on unmount', async () => {
+    storeState.connect.mockImplementation(async () => {
+      storeState.activeConnection = { isConnected: true, connectorType: 'evm:metamask' };
+    });
+    state.modal = { ...state.modal, connectModalContentType: 'network' };
+    const tree = render(modal, {});
+    const networkSelections = ofType(tree, NetworkSelections);
+    expect(networkSelections).toBeDefined();
+    (state.modal.setIsConnected as ReturnType<typeof vi.fn>).mockClear();
+    (state.modal.setIsConnectModalOpen as ReturnType<typeof vi.fn>).mockClear();
+
+    const connectPromise = (networkSelections!.props.onClick as (adapter: OrbitAdapter, ct: string) => Promise<void>)(
+      OrbitAdapter.EVM,
+      'evm:metamask',
+    );
+    await vi.advanceTimersByTimeAsync(100);
+    // Unmount before the 400ms close timer fires
+    unmount();
+    await vi.advanceTimersByTimeAsync(600);
+    await connectPromise;
+
+    expect(state.modal.setIsConnectModalOpen).not.toHaveBeenCalledWith(false);
+    expect(state.modal.setIsConnected).not.toHaveBeenCalledWith(false);
+  });
+
+  it('ignores an in-flight connection result after clicking Back', async () => {
+    let finishConnect!: () => void;
+    storeState.connect.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishConnect = () => {
+            storeState.activeConnection = { isConnected: true, connectorType: 'evm:metamask' };
+            resolve();
+          };
+        }),
+    );
+    state.modal = { ...state.modal, connectModalContentType: 'network' };
+    const tree = render(modal, {});
+    const networkSelections = ofType(tree, NetworkSelections);
+    const backBtn = elements(tree).find((el) => el.props['aria-label'] === defaultLabels.backToPreviousStep);
+
+    const connectPromise = (networkSelections!.props.onClick as (adapter: OrbitAdapter, ct: string) => Promise<void>)(
+      OrbitAdapter.EVM,
+      'evm:metamask',
+    );
+
+    // User clicks Back before connect settles
+    (backBtn!.props.onClick as () => void)();
+    finishConnect();
+    await vi.advanceTimersByTimeAsync(600);
+    await connectPromise;
+
+    expect(state.modal.setIsConnected).not.toHaveBeenCalledWith(true);
+    expect(state.modal.setIsConnectModalOpen).not.toHaveBeenCalledWith(false);
   });
 });

@@ -150,77 +150,90 @@ export function TransactionHistoryItem<T extends Transaction>({
   } = customization?.components ?? {};
 
   const classNames = customization?.classNames;
+  const isInteractive = Boolean(onSelectTx && canViewDetails);
+
+  const summaryContent = (
+    <>
+      <div className="novatx:flex novatx:min-w-0 novatx:flex-1 novatx:items-center novatx:gap-4">
+        <div
+          className={cn(
+            // A line, not a fill: the band of the muted color was thick, and on a light theme it could hardly be seen
+            'novatx:flex novatx:h-10 novatx:w-10 novatx:flex-shrink-0 novatx:items-center novatx:justify-center novatx:rounded-[var(--tuwa-rounded-full)] novatx:border novatx:border-[color-mix(in_srgb,var(--tuwa-text-tertiary)_55%,transparent)]',
+            classNames?.iconWrapper,
+          )}
+        >
+          <Icon chainId={tx.chainId} className={classNames?.icon} />
+        </div>
+        {/* A width of its own: a title that changes must know how much room it has */}
+        <div className={cn('novatx:min-w-0 novatx:flex-1', classNames?.contentWrapper)}>
+          <Title
+            txStatus={tx.status}
+            source={txTitleSource(tx, transaction)}
+            variant="title"
+            applyColor
+            className={classNames?.title}
+          />
+          <Timestamp timestamp={tx.localTimestamp} className={classNames?.timestamp} />
+          <Description
+            txStatus={tx.status}
+            source={tx.description}
+            variant="description"
+            className={classNames?.description}
+          />
+        </div>
+      </div>
+
+      <StatusBadge
+        tx={tx}
+        className={classNames?.statusBadge}
+        classNames={{
+          icon: classNames?.statusBadgeIcon,
+          label: classNames?.statusBadgeLabel,
+        }}
+      />
+    </>
+  );
 
   return (
     <div
-      onClick={(e) => {
-        // Prevent trigger if clicking on a button or link inside
-        if ((e.target as HTMLElement).closest('button, a')) return;
-        if (canViewDetails) onSelectTx?.();
-      }}
       className={cn(
-        'novatx:flex novatx:flex-col novatx:gap-2 novatx:border-b novatx:border-[var(--tuwa-border-primary)] novatx:p-3 novatx:transition-colors novatx:last:border-b-0',
-        onSelectTx && canViewDetails && 'novatx:cursor-pointer novatx:hover:bg-[var(--tuwa-bg-secondary)]',
+        'novatx:relative novatx:flex novatx:flex-col novatx:gap-2 novatx:border-b novatx:border-[var(--tuwa-border-primary)] novatx:p-3 novatx:transition-colors novatx:last:border-b-0',
+        isInteractive && 'novatx:hover:bg-[var(--tuwa-bg-secondary)]',
         classNames?.container,
         className,
       )}
     >
-      <div className="novatx:flex novatx:items-start novatx:justify-between">
-        <div className="novatx:flex novatx:min-w-0 novatx:flex-1 novatx:items-center novatx:gap-4">
-          <div
-            className={cn(
-              // A line, not a fill: the band of the muted color was thick, and on a light theme it could hardly be seen
-              'novatx:flex novatx:h-10 novatx:w-10 novatx:flex-shrink-0 novatx:items-center novatx:justify-center novatx:rounded-[var(--tuwa-rounded-full)] novatx:border novatx:border-[color-mix(in_srgb,var(--tuwa-text-tertiary)_55%,transparent)]',
-              classNames?.iconWrapper,
-            )}
-          >
-            <Icon chainId={tx.chainId} className={classNames?.icon} />
-          </div>
-          {/* A width of its own: a title that changes must know how much room it has */}
-          <div className={cn('novatx:min-w-0 novatx:flex-1', classNames?.contentWrapper)}>
-            <Title
-              txStatus={tx.status}
-              source={txTitleSource(tx, transaction)}
-              variant="title"
-              applyColor
-              className={classNames?.title}
-            />
-            <Timestamp timestamp={tx.localTimestamp} className={classNames?.timestamp} />
-            <Description
-              txStatus={tx.status}
-              source={tx.description}
-              variant="description"
-              className={classNames?.description}
-            />
-          </div>
-        </div>
+      {/* Use a native stretched button for row activation so keyboard users can open details without nesting TxKey controls */}
+      {isInteractive ? (
+        <button
+          type="button"
+          onClick={onSelectTx}
+          className="novatx:flex novatx:w-full novatx:cursor-pointer novatx:items-start novatx:justify-between novatx:rounded-[var(--tuwa-rounded-corners)] novatx:text-left novatx:focus:outline-none novatx:focus-visible:ring-[length:var(--tuwa-ring-width)] novatx:focus-visible:ring-[var(--tuwa-text-accent)] novatx:after:absolute novatx:after:inset-0 novatx:after:content-['']"
+        >
+          {summaryContent}
+        </button>
+      ) : (
+        <div className="novatx:flex novatx:items-start novatx:justify-between">{summaryContent}</div>
+      )}
 
-        <StatusBadge
+      <div className={isInteractive ? 'novatx:relative novatx:z-10' : undefined}>
+        <TxKey
           tx={tx}
-          className={classNames?.statusBadge}
-          classNames={{
-            icon: classNames?.statusBadgeIcon,
-            label: classNames?.statusBadgeLabel,
+          adapter={adapter}
+          variant="history"
+          className={classNames?.txKeyContainer}
+          hashLinkClassNames={{
+            label: classNames?.hashLabel,
+            link: classNames?.hashLink,
+            copyButton: classNames?.hashCopyButton,
+          }}
+          originalHashLinkClassNames={{
+            label: classNames?.originalHashLabel,
+            link: classNames?.originalHashLink,
+            copyButton: classNames?.originalHashCopyButton,
           }}
         />
       </div>
-
-      <TxKey
-        tx={tx}
-        adapter={adapter}
-        variant="history"
-        className={classNames?.txKeyContainer}
-        hashLinkClassNames={{
-          label: classNames?.hashLabel,
-          link: classNames?.hashLink,
-          copyButton: classNames?.hashCopyButton,
-        }}
-        originalHashLinkClassNames={{
-          label: classNames?.originalHashLabel,
-          link: classNames?.originalHashLink,
-          copyButton: classNames?.originalHashCopyButton,
-        }}
-      />
     </div>
   );
 }

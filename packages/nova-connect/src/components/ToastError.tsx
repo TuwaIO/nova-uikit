@@ -2,7 +2,7 @@
  * @file This file contains the `ToastError` component, a customizable error toast with full styling control.
  */
 
-import { cn, CopyIcon, MorphText, useCopyToClipboard } from '@tuwaio/nova-core';
+import { cn, CopyIcon, MorphText, safeJsonStringify, useCopyToClipboard } from '@tuwaio/nova-core';
 import type { TuwaErrorState } from '@tuwaio/orbit-core';
 import { ComponentPropsWithoutRef, ComponentType, forwardRef, ReactNode, useCallback, useMemo, useState } from 'react';
 
@@ -264,10 +264,10 @@ export const ToastError = forwardRef<HTMLDivElement, ToastErrorProps>(
       onKeyDown: customOnKeyDownHandler = defaultKeyDownHandler,
     } = customization?.handlers ?? {};
 
-    // Serialize error for clipboard
+    // Serialize error for clipboard; safeJsonStringify tolerates undefined, BigInt, and circular refs
     const errorToCopy = useMemo(() => {
       if (typeof rawError === 'string') return rawError;
-      return JSON.stringify(rawError.raw, null, 2);
+      return safeJsonStringify(rawError.raw, 2);
     }, [rawError]);
 
     // Handle copy with error handling and callback

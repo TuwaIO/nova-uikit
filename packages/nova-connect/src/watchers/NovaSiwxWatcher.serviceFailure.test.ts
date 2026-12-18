@@ -199,6 +199,31 @@ describe('NovaSiwxWatcher when the backend of the sign-in cannot answer', () => 
       expect(verifier).toHaveBeenCalledTimes(1);
     });
 
+    it('cancels the 15s retry loop when enabled becomes false', async () => {
+      const verifier = vi.fn(away);
+      activeConnection = wallet();
+      render(NovaSiwxWatcher, { enabled: true, verifier: verifier as never, getNonce: async () => 'nonce' });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(verifier).toHaveBeenCalledTimes(1);
+
+      render(NovaSiwxWatcher, { enabled: false, verifier: verifier as never, getNonce: async () => 'nonce' });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(verifier).toHaveBeenCalledTimes(1);
+    });
+
+    it('cancels the 15s retry loop when the wallet disconnects', async () => {
+      const verifier = vi.fn(away);
+      activeConnection = wallet();
+      render(NovaSiwxWatcher, { enabled: true, verifier: verifier as never, getNonce: async () => 'nonce' });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(verifier).toHaveBeenCalledTimes(1);
+
+      activeConnection = undefined;
+      render(NovaSiwxWatcher, { enabled: true, verifier: verifier as never, getNonce: async () => 'nonce' });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(verifier).toHaveBeenCalledTimes(1);
+    });
+
     it('still disconnects for anything else: the person said no, or the signature is wrong', async () => {
       activeConnection = wallet(vi.fn(async () => Promise.reject(new Error('User rejected the request'))));
       render(NovaSiwxWatcher, { verifier: vi.fn(away) as never, getNonce: async () => 'nonce' });

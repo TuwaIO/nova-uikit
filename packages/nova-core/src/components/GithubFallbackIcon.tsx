@@ -42,8 +42,12 @@ const requestSvg = (paths: string[]): Promise<{ svg: string; path: string }> => 
   return request;
 };
 
-/** A path without a file name, as for a wallet with an empty name: there is nothing to ask for. */
-const hasFileName = (githubSrc: string) => !/(^|\/)\.svg$/.test(githubSrc);
+/**
+ * Strict allowlist for icon paths inside the pinned web3icons commit.
+ * Rejects empty stems, `..` traversal, leading slashes, backslashes, percent-encoding, queries, and fragments.
+ */
+const SAFE_GITHUB_ICON_PATH = /^(?:wallets|networks|tokens)\/(?:background|branded|mono)\/[A-Za-z0-9-]+\.svg$/;
+const isSafeGithubPath = (githubSrc: string) => SAFE_GITHUB_ICON_PATH.test(githubSrc);
 
 /**
  * Loading state for the icon fetch operation.
@@ -109,14 +113,15 @@ export function GithubFallbackIcon({
   const alternativesKey = alternativeSrcs?.join('|') ?? '';
 
   useEffect(() => {
-    // Not asked for, or loaded by another instance already
-    if (!remoteFallback || svgCache.has(cacheKey) || !hasFileName(githubSrc)) return;
+    // Not asked for, invalid path, or loaded by another instance already
+    if (!remoteFallback || svgCache.has(cacheKey) || !isSafeGithubPath(githubSrc)) return;
 
     let isMounted = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFetchState('loading');
 
-    requestSvg([githubSrc, ...(alternativesKey ? alternativesKey.split('|') : [])]).then(
+    const safeAlternatives = alternativesKey ? alternativesKey.split('|').filter(isSafeGithubPath) : [];
+    requestSvg([githubSrc, ...safeAlternatives]).then(
       ({ svg, path }) => {
         if (!isMounted) return;
         const icon = { src: svgToBase64(svg, firstPathFill), isMono: path.includes('/mono/') };
@@ -135,7 +140,7 @@ export function GithubFallbackIcon({
     };
   }, [githubSrc, alternativesKey, firstPathFill, cacheKey, remoteFallback]);
 
-  if (!remoteFallback || !hasFileName(githubSrc)) {
+  if (!remoteFallback || !isSafeGithubPath(githubSrc)) {
     return <FallbackIcon content={fallbackContent} className={className} />;
   }
 

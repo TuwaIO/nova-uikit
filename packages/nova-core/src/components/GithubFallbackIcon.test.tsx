@@ -85,4 +85,21 @@ describe('GithubFallbackIcon', () => {
 
     expect(fetch).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    'wallets/background/../../../../attacker/repo/main/evil.svg',
+    '/attacker/repo/main/evil.svg',
+    'wallets/background/foo%2fbar.svg',
+    'wallets/background/foo\\bar.svg',
+    'wallets/background/foo.svg?raw=1',
+    'wallets/background/foo.svg#frag',
+    'other/background/foo.svg',
+  ])('blocks path traversal and non-allowlisted githubSrc %s without fetching', (unsafeSrc) => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+
+    GithubFallbackIcon({ githubSrc: unsafeSrc, remoteFallback: true });
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });

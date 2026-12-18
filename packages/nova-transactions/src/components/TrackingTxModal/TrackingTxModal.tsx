@@ -16,9 +16,11 @@ import {
 } from '@tuwaio/nova-core';
 import { selectAdapterByKey } from '@tuwaio/orbit-core';
 import {
+  BeforeTxProcess,
   EvmTransaction,
   InitialTransaction,
   InitialTransactionParams,
+  TrackerCallbacks,
   Transaction,
   TransactionStatus,
   TransactionTracker,
@@ -182,20 +184,23 @@ export type TrackingTxModalCustomization<T extends Transaction> = {
 export type TrackingTxModalProps<T extends Transaction> = Pick<
   NovaTransactionsProviderProps<T>,
   'executeTxAction' | 'initialTx' | 'transactionsPool' | 'adapter' | 'connectedWalletAddress'
-> & {
-  /**
-   * Closes the modal.
-   *
-   * @param txKey - Key of the shown transaction, when it is in the pool.
-   */
-  onClose: (txKey?: string) => void;
-  /** Opens the transaction history modal. */
-  onOpenAllTransactions: () => void;
-  /** Classes of the modal content. */
-  className?: string;
-  /** Props, class names and replacement components for the parts of the modal. */
-  customization?: TrackingTxModalCustomization<T>;
-};
+> &
+  Partial<TrackerCallbacks<T>> & {
+    /** Optional preflight callback forwarded when retrying a failed transaction. */
+    beforeTxProcess?: BeforeTxProcess;
+    /**
+     * Closes the modal.
+     *
+     * @param txKey - Key of the shown transaction, when it is in the pool.
+     */
+    onClose: (txKey?: string) => void;
+    /** Opens the transaction history modal. */
+    onOpenAllTransactions: () => void;
+    /** Classes of the modal content. */
+    className?: string;
+    /** Props, class names and replacement components for the parts of the modal. */
+    customization?: TrackingTxModalCustomization<T>;
+  };
 
 /**
  * A modal that follows the latest submitted transaction step by step: it shows `initialTx` of the Pulsar store while
@@ -222,6 +227,10 @@ export function TrackingTxModal<T extends Transaction>({
   executeTxAction,
   initialTx,
   connectedWalletAddress,
+  onSuccess,
+  onError,
+  onReplaced,
+  beforeTxProcess,
 }: TrackingTxModalProps<T>) {
   const { showPreSubmitErrorToast } = useNovaTransactionsError();
   const { actions } = useLabels();
@@ -292,8 +301,30 @@ export function TrackingTxModal<T extends Transaction>({
       requiredConfirmations: initialTx?.requiredConfirmations,
       bundlerUrl: initialTx?.bundlerUrl,
       pimlicoApiKey: initialTx?.pimlicoApiKey,
-      withTrackedModal: 'withTrackedModal' in txToDisplay ? txToDisplay.withTrackedModal : false,
+      // Read withTrackedModal from initialTx (pooled Transaction records do not carry this field) so retry keeps modal tracking
+      withTrackedModal: initialTx?.withTrackedModal ?? activeTx?.isTrackedModalOpen ?? false,
     };
+
+    // Forward lifecycle callbacks (from props or carried on initialTx) so retrying preserves transaction handlers
+    const initialCallbacks = initialTx as
+      (InitialTransaction & Partial<TrackerCallbacks<T>> & { beforeTxProcess?: BeforeTxProcess }) | undefined;
+    const retryCallbacks = {
+      onSuccess: onSuccess ?? initialCallbacks?.onSuccess,
+      onError: onError ?? initialCallbacks?.onError,
+      onReplaced: onReplaced ?? initialCallbacks?.onReplaced,
+      beforeTxProcess: beforeTxProcess ?? initialCallbacks?.beforeTxProcess,
+    };
+    const hasRetryCallbacks = Object.values(retryCallbacks).some((cb) => cb !== undefined);
+    const retryExecuteTxAction: typeof executeTxAction = hasRetryCallbacks
+      ? (execParams) =>
+          executeTxAction({
+            ...execParams,
+            onSuccess: execParams.onSuccess ?? retryCallbacks.onSuccess,
+            onError: execParams.onError ?? retryCallbacks.onError,
+            onReplaced: execParams.onReplaced ?? retryCallbacks.onReplaced,
+            beforeTxProcess: execParams.beforeTxProcess ?? retryCallbacks.beforeTxProcess,
+          })
+      : executeTxAction;
 
     // Invoke synchronously inside try/catch so wallet user-activation is preserved and sync throws cannot leave Retry locked.
     let retryResult: unknown;
@@ -302,7 +333,7 @@ export function TrackingTxModal<T extends Transaction>({
         tx: retryParams,
         txKey: activeTx?.txKey ?? '',
         onClose,
-        executeTxAction,
+        executeTxAction: retryExecuteTxAction,
       });
     } catch (error: unknown) {
       isRetryingRef.current = false;
@@ -343,12 +374,21 @@ export function TrackingTxModal<T extends Transaction>({
   const CustomInfoBlock = customization?.components?.InfoBlock;
   const CustomErrorBlock = customization?.components?.ErrorBlock;
 
+  // Close the followed record as well when a speed-up leaves `followedTx.isTrackedModalOpen` true;
+  // otherwise `isOpen` remains true because it checks both `activeTx` and `followedTx`.
+  const handleClose = () => {
+    onClose(activeTx?.txKey);
+    if (followedTx && followedTx.txKey !== activeTx?.txKey && followedTx.isTrackedModalOpen) {
+      onClose(followedTx.txKey);
+    }
+  };
+
   if (!txToDisplay) return null;
 
   const classNames = customization?.classNames;
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose(activeTx?.txKey)}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent
         {...customization?.modalProps}
         className={cn('novatx:w-full novatx:sm:max-w-md', customization?.modalProps?.className)}
@@ -365,12 +405,12 @@ export function TrackingTxModal<T extends Transaction>({
           />
           {CustomHeader ? (
             <CustomHeader
-              onClose={() => onClose(activeTx?.txKey)}
+              onClose={handleClose}
               title={<DefaultHeaderTitle tx={txToDisplay} className={classNames?.headerTitle} />}
             />
           ) : (
             <DefaultHeader
-              onClose={() => onClose(activeTx?.txKey)}
+              onClose={handleClose}
               title={<DefaultHeaderTitle tx={txToDisplay} className={classNames?.headerTitle} />}
               classNames={classNames}
             />
@@ -433,7 +473,7 @@ export function TrackingTxModal<T extends Transaction>({
 
           {CustomFooter ? (
             <CustomFooter
-              onClose={() => onClose(activeTx?.txKey)}
+              onClose={handleClose}
               onOpenAllTransactions={onOpenAllTransactions}
               isProcessing={isProcessing}
               isRetrying={isRetrying}
@@ -446,7 +486,7 @@ export function TrackingTxModal<T extends Transaction>({
             />
           ) : (
             <DefaultFooter
-              onClose={() => onClose(activeTx?.txKey)}
+              onClose={handleClose}
               onOpenAllTransactions={onOpenAllTransactions}
               isProcessing={isProcessing}
               isRetrying={isRetrying}
