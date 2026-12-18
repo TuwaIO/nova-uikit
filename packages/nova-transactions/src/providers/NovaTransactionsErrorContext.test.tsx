@@ -37,4 +37,11 @@ describe('useNovaTransactionsError', () => {
     expect(props).toMatchObject({ title: 'Could not replace', message: 'Already in a block' });
     expect(props.rawError).toContain('nonce too low');
   });
+
+  it('handles null and undefined errors without crashing', () => {
+    expect(() => shown(null)).not.toThrow();
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(() => shown(undefined)).not.toThrow();
+    expect(toast).toHaveBeenCalledTimes(2);
+  });
 });

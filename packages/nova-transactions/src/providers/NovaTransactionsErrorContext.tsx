@@ -121,7 +121,7 @@ export function useNovaTransactionsError(): {
       const message = error instanceof Error ? error.message : String(error);
       const rawError =
         error instanceof Error ? JSON.stringify({ name: error.name, message: error.message }, null, 2) : message;
-      const fieldName = (error as { field?: string }).field;
+      const fieldName = typeof error === 'object' && error !== null ? (error as { field?: string }).field : undefined;
 
       toast(
         (props: ToastContentProps): JSX.Element => (

@@ -205,6 +205,11 @@ export function NovaTransactionsProvider<T extends Transaction>({
   useEffect(() => {
     soundsRef.current = sounds;
   }, [sounds]);
+  // Track the latest lastTxKey so wrappedExecuteTxAction compares before vs after await instead of a stale closure
+  const lastTxKeyRef = useRef(initialTx?.lastTxKey);
+  useEffect(() => {
+    lastTxKeyRef.current = initialTx?.lastTxKey;
+  }, [initialTx?.lastTxKey]);
 
   /**
    * Fires a top-center error toast for any error that occurs before the transaction
@@ -223,7 +228,7 @@ export function NovaTransactionsProvider<T extends Transaction>({
       const message = error instanceof Error ? error.message : String(error);
       const rawError =
         error instanceof Error ? JSON.stringify({ name: error.name, message: error.message }, null, 2) : message;
-      const fieldName = (error as { field?: string }).field;
+      const fieldName = typeof error === 'object' && error !== null ? (error as { field?: string }).field : undefined;
 
       toast(
         (props: ToastContentProps) => (
@@ -256,20 +261,22 @@ export function NovaTransactionsProvider<T extends Transaction>({
    */
   const wrappedExecuteTxAction = useCallback(
     async (...args: Parameters<ITxTrackingStore<T>['executeTxAction']>) => {
+      const keyBefore = lastTxKeyRef.current;
       try {
         await executeTxAction(...args);
       } catch (e) {
-        // Only show the pre-submit toast when the transaction never reached the pool.
-        // If initialTx has a lastTxKey the transaction was already submitted — that
-        // error path is handled by the tracking modal's own error UI.
-        const wasPreSubmit = !initialTx?.lastTxKey;
+        // Only show the pre-submit toast when no new transaction key was recorded during this attempt.
+        // Comparing the live ref avoids hiding retry failures (where the previous key stays set) and
+        // avoids duplicate toasts when a new key was assigned before throwing.
+        const keyAfter = lastTxKeyRef.current;
+        const wasPreSubmit = !keyAfter || keyAfter === keyBefore;
         if (wasPreSubmit && !isUserRejection(e)) {
           showPreSubmitErrorToast(e);
         }
         throw e;
       }
     },
-    [executeTxAction, initialTx?.lastTxKey, showPreSubmitErrorToast],
+    [executeTxAction, showPreSubmitErrorToast],
   );
 
   // Memoized function to show or update a transaction progress toast.
