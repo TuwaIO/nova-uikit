@@ -4,7 +4,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # NovaConnectProviderPropsWithCustomization
 
-Defined in: [packages/nova-connect/src/providers/NovaConnectProvider.tsx:174](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/providers/NovaConnectProvider.tsx#L174)
+Defined in: packages/nova-connect/src/providers/NovaConnectProvider.tsx:174
 
 Props for the [NovaConnectProvider](?path=/docs/packages-nova-connect-connect-functions-novaconnectprovider--docs) component: `NovaConnectProviderProps` with `customization`.
 
@@ -18,7 +18,7 @@ Props for the [NovaConnectProvider](?path=/docs/packages-nova-connect-connect-fu
 
 > `optional` **appChains?**: readonly \[`Chain`, `Chain`\]
 
-Defined in: [packages/nova-connect/src/types.ts:33](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/types.ts#L33)
+Defined in: packages/nova-connect/src/types.ts:33
 
 EVM chains of the app, the viem chains of your wagmi config. See [NovaConnectAppChains](?path=/docs/packages-nova-connect-connect-type-aliases-novaconnectappchains--docs).
 
@@ -32,7 +32,7 @@ EVM chains of the app, the viem chains of your wagmi config. See [NovaConnectApp
 
 > **children**: `ReactNode`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:90](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L90)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:90
 
 The app
 
@@ -46,7 +46,7 @@ The app
 
 > `optional` **customConnectorGroups?**: `Record`\<`string`, `string`[]\>
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:76](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L76)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:76
 
 Extra wallet groups of the wallet list: group title → wallet names, in order
 
@@ -60,7 +60,7 @@ Extra wallet groups of the wallet list: group title → wallet names, in order
 
 > `optional` **customization?**: [`NovaConnectProviderCustomization`](?path=/docs/packages-nova-connect-connect-type-aliases-novaconnectprovidercustomization--docs)
 
-Defined in: [packages/nova-connect/src/providers/NovaConnectProvider.tsx:176](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/providers/NovaConnectProvider.tsx#L176)
+Defined in: packages/nova-connect/src/providers/NovaConnectProvider.tsx:176
 
 Comprehensive customization options for the provider and its sub-components
 
@@ -70,7 +70,7 @@ Comprehensive customization options for the provider and its sub-components
 
 > `optional` **icons?**: [`NovaIconSet`](?path=/docs/packages-nova-core-type-aliases-novaiconset--docs)
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:70](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L70)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:70
 
 The icons of Nova and the look of what it draws: the pixel icons of `@tuwaio/nova-icons` without it, `heroicons` of
 `@tuwaio/nova-core/heroicons` for the look Nova had before (the loaders, the drawn marks, the pictures and the star field
@@ -86,7 +86,7 @@ follow), or a set of your own. See `NovaIconsProvider` of `@tuwaio/nova-core`.
 
 > `optional` **labels?**: `Partial`\<[`NovaConnectLabels`](?path=/docs/packages-nova-connect-i18n-type-aliases-novaconnectlabels--docs)\>
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:92](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L92)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:92
 
 Texts to override, merged over the English defaults
 
@@ -100,7 +100,7 @@ Texts to override, merged over the English defaults
 
 > `optional` **legal?**: [`LegalConfig`](?path=/docs/packages-nova-connect-connect-interfaces-legalconfig--docs)
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:78](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L78)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:78
 
 Legal configuration for Terms of Service and Privacy Policy links
 
@@ -114,7 +114,7 @@ Legal configuration for Terms of Service and Privacy Policy links
 
 > `optional` **pagination?**: [`LocalTxPagination`](?path=/docs/packages-nova-connect-components-type-aliases-localtxpagination--docs)
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:88](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L88)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:88
 
 Pagination state for infinite scroll, forwarded to ConnectedModalTxHistory and TransactionsHistory.
 Mirrors TxInMemoryPagination from @tuwaio/pulsar-core (optional peer dependency).
@@ -129,7 +129,7 @@ Mirrors TxInMemoryPagination from @tuwaio/pulsar-core (optional peer dependency)
 
 > `optional` **popularConnectors?**: `string`[]
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:74](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L74)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:74
 
 Wallet names of the "Popular" group, in order (default: WalletConnect, Porto, Coinbase, Gemini)
 
@@ -143,7 +143,7 @@ Wallet names of the "Popular" group, in order (default: WalletConnect, Porto, Co
 
 > `optional` **pulsarAdapter?**: `TxAdapter`\<`Transaction`\> \| `TxAdapter`\<`Transaction`\>[]
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:52](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L52)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:52
 
 Pulsar adapter(s); with `transactionPool`, the connected modal shows the transaction history
 
@@ -157,7 +157,7 @@ Pulsar adapter(s); with `transactionPool`, the connected modal shows the transac
 
 > `optional` **removeTxFromPool?**: (`txKey`) => `void`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:50](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L50)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:50
 
 `removeTxFromPool` of the Pulsar store. With it the rows of the history in the connected modal open their details, which
 offer to stop tracking a transaction that has been pending for over 10 minutes: the waiting connect button is what a
@@ -183,7 +183,7 @@ person acts on when one never ends. An app that shows a pool of its own must rem
 
 > `optional` **siwx?**: [`NovaSiwxWatcherProps`](?path=/docs/packages-nova-connect-connect-interfaces-novasiwxwatcherprops--docs)
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:83](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L83)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:83
 
 SIWX sign-in of the connected wallet (see `NovaSiwxWatcher`). Without it, Nova Connect does not sign in and does
 not touch the SIWX session.
@@ -198,7 +198,7 @@ not touch the SIWX session.
 
 > `optional` **solanaRPCUrls?**: `Partial`\<`Record`\<`SolanaClusterMoniker`, `string` \| readonly `string`[]\>\>
 
-Defined in: [packages/nova-connect/src/types.ts:40](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/types.ts#L40)
+Defined in: packages/nova-connect/src/types.ts:40
 
 Solana RPC URL for each cluster moniker, or several, for example `{ devnet: 'https://api.devnet.solana.com' }`: the same
 object the Satellite adapter takes. Nova Connect reads the clusters alone and calls no URL. See
@@ -214,7 +214,7 @@ object the Satellite adapter takes. Nova Connect reads the clusters alone and ca
 
 > `optional` **sounds?**: `NovaSoundsConfig`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:64](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L64)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:64
 
 The sounds of Nova Connect, off without it: a wallet connected and disconnected, an error of a connection, a change of
 network, a copy, a balance refreshed by hand, a recent wallet removed, a dialog opened and closed, a link to another site,
@@ -232,7 +232,7 @@ sets the volume. They are synthesized in the browser: no files and no requests. 
 
 > `optional` **transactionPool?**: `TransactionPool`\<`Transaction`\>
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:44](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L44)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:44
 
 Transaction pool of Pulsar: the connect button shows the results and the wait of the transactions of the wallet
 
@@ -246,7 +246,7 @@ Transaction pool of Pulsar: the connect button shows the results and the wait of
 
 > `optional` **withBalance?**: `boolean`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:54](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L54)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:54
 
 Whether the connect button shows the native balance
 
@@ -260,7 +260,7 @@ Whether the connect button shows the native balance
 
 > `optional` **withChain?**: `boolean`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:56](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L56)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:56
 
 Whether the connect button shows a chain selector
 
@@ -274,7 +274,7 @@ Whether the connect button shows a chain selector
 
 > `optional` **withImpersonated?**: `boolean`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:72](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L72)
+Defined in: packages/nova-connect/src/hooks/useNovaConnect.ts:72
 
 Whether the wallet list offers the impersonated wallet (a read-only address, for development)
 

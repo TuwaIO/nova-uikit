@@ -3,7 +3,7 @@
  * blockchain hashes with copy-to-clipboard and block explorer link functionality.
  */
 
-import { cn, CopyIcon, ExternalLinkIcon, useCopyToClipboard } from '@tuwaio/nova-core';
+import { cn, CopyIcon, ExternalLinkIcon, safeHttpUrl, useCopyToClipboard } from '@tuwaio/nova-core';
 import { shortAddress } from '@tuwaio/orbit-core';
 
 import { useLabels } from '../providers/NovaTransactionsLabelsProvider';
@@ -77,14 +77,16 @@ export function HashLink({
   );
 
   const hashContent = <span className={cn('', classNames?.hash)}>{shortAddress(hash)}</span>;
+  // Only link to explicit http(s) URLs; unsafe schemes fall back to plain text.
+  const safeExplorerUrl = safeHttpUrl(explorerUrl);
 
   return (
     <div className={containerClasses}>
       {label && <span className={labelClasses}>{label}:</span>}
       <div className="novatx:flex novatx:items-center novatx:gap-x-2">
-        {explorerUrl ? (
+        {safeExplorerUrl ? (
           <a
-            href={explorerUrl}
+            href={safeExplorerUrl}
             target="_blank"
             data-nova-external-link=""
             rel="noopener noreferrer"

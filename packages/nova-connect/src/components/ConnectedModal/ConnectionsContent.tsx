@@ -12,6 +12,7 @@ import {
   NetworkIcon,
   NovaSetIcon,
   QuasarLoader,
+  safeHttpUrl,
   TrashIcon,
   useCopyToClipboard,
   useNovaIcons,
@@ -23,7 +24,6 @@ import {
   getConnectorTypeFromName,
   getNetworkData,
   getWalletFromConnectorType,
-  impersonatedHelpers,
   RecentlyConnectedConnectorData,
   recentlyConnectedConnectorsListHelpers,
   setChainId,
@@ -45,7 +45,9 @@ import { useGetWalletNameAndAvatar, useNovaConnect, useNovaConnectLabels } from 
 import { useWalletConnectors } from '../../hooks/useWalletConnectors';
 import { SatelliteStoreContext, useSatelliteConnectStore } from '../../satellite';
 import { getConnectChainId } from '../../utils/getConnectedChainId';
+import { setImpersonatedAddressForAdapter } from '../../utils/impersonated';
 import { isConnectedAfterAttempt } from '../../utils/isConnectedAfterAttempt';
+import { isUserRejection } from '../../utils/isUserRejection';
 import { WalletIcon } from '../WalletIcon';
 import { connectorDisplayName, isImpersonatedConnector } from './connectorName';
 
@@ -920,10 +922,12 @@ const DefaultActiveConnectorRow = forwardRef<HTMLDivElement, ConnectorRowProps>(
       copy(fullAddress || address);
     };
 
+    const safeExplorerLink = safeHttpUrl(explorerLink);
+
     const handleExplorer = (e: React.MouseEvent) => {
       e.stopPropagation();
-      if (explorerLink) {
-        window.open(explorerLink, '_blank', 'noopener,noreferrer');
+      if (safeExplorerLink) {
+        window.open(safeExplorerLink, '_blank', 'noopener,noreferrer');
       }
     };
 
@@ -984,6 +988,7 @@ const DefaultActiveConnectorRow = forwardRef<HTMLDivElement, ConnectorRowProps>(
               )}
             >
               <button
+                type="button"
                 onClick={handleCopy}
                 className={cn(
                   'novacon:flex novacon:cursor-pointer novacon:items-center novacon:gap-1 novacon:font-mono novacon:text-[10px] novacon:font-bold novacon:uppercase novacon:tracking-[0.12em] novacon:text-[var(--tuwa-text-secondary)] novacon:transition-colors novacon:hover:text-[var(--tuwa-text-primary)]',
@@ -994,8 +999,9 @@ const DefaultActiveConnectorRow = forwardRef<HTMLDivElement, ConnectorRowProps>(
                 <CopyIcon copied={isCopied} className={cn('novacon:h-3 novacon:w-3', classNames?.copyIcon)} />
                 <MorphText>{isCopied ? labels.copied : labels.copy}</MorphText>
               </button>
-              {explorerLink && (
+              {safeExplorerLink && (
                 <button
+                  type="button"
                   onClick={handleExplorer}
                   className={cn(
                     'novacon:flex novacon:cursor-pointer novacon:items-center novacon:gap-1 novacon:font-mono novacon:text-[10px] novacon:font-bold novacon:uppercase novacon:tracking-[0.12em] novacon:text-[var(--tuwa-text-secondary)] novacon:transition-colors novacon:hover:text-[var(--tuwa-text-primary)]',
@@ -1012,6 +1018,7 @@ const DefaultActiveConnectorRow = forwardRef<HTMLDivElement, ConnectorRowProps>(
         </div>
 
         <button
+          type="button"
           onClick={onDisconnect}
           className={cn(
             'novacon:mt-4 novacon:ml-auto novacon:cursor-pointer novacon:rounded-[var(--tuwa-rounded-corners)] novacon:border novacon:border-[var(--tuwa-border-strong)] novacon:px-3 novacon:py-1.5 novacon:font-mono novacon:text-xs novacon:font-bold novacon:uppercase novacon:tracking-[0.12em] novacon:text-[var(--tuwa-text-primary)] novacon:transition-colors novacon:hover:bg-[var(--tuwa-bg-muted)] novacon:hover:text-[var(--tuwa-error-text)]',
@@ -1035,59 +1042,71 @@ const DefaultConnectedConnectorRow = forwardRef<HTMLDivElement, ConnectorRowProp
     return (
       <div
         ref={ref}
-        onClick={onSwitch}
         className={cn(
-          'novacon:group novacon:relative novacon:flex novacon:cursor-pointer novacon:items-center novacon:justify-between novacon:border-t novacon:border-[var(--tuwa-border-primary)] novacon:p-3 novacon:transition-colors novacon:hover:bg-[var(--tuwa-bg-muted)]',
+          'novacon:group novacon:relative novacon:flex novacon:items-center novacon:justify-between novacon:border-t novacon:border-[var(--tuwa-border-primary)] novacon:p-3 novacon:transition-colors novacon:hover:bg-[var(--tuwa-bg-muted)]',
           classNames?.container,
           className,
         )}
       >
-        {/* Switch Indicator on Hover */}
-        <div
-          className={cn(
-            'novacon:absolute novacon:left-2 novacon:top-1/2 novacon:-translate-y-1/2 novacon:opacity-0 novacon:transition-opacity novacon:group-hover:opacity-100',
-            classNames?.switchIndicator,
-          )}
-        >
-          <NovaSetIcon
-            outline="ArrowsRightLeftIcon"
-            className={cn('novacon:h-4 novacon:w-4 novacon:text-[var(--tuwa-text-accent)]', classNames?.switchIcon)}
-          />
-        </div>
-
-        <div
-          className={cn(
-            'novacon:flex novacon:items-center novacon:gap-3 novacon:ml-0 novacon:group-hover:ml-6 novacon:transition-all',
-            classNames?.content,
-          )}
-        >
-          <ConnectorIcon
-            connectorType={connectorType}
-            icon={icon}
-            chainId={chainId}
-            size={32}
-            badgeSize={16}
-            imageClassName="novacon:rounded-[var(--tuwa-rounded-corners)]"
-            wrapperClassName={classNames?.iconWrapper}
-            badgeClassName={classNames?.iconBadge}
-          />
-          <div className="novacon:flex novacon:flex-col">
-            <span
-              className={cn(
-                'novacon:text-sm novacon:font-medium novacon:font-mono novacon:text-[var(--tuwa-text-primary)]',
-                classNames?.walletName,
-              )}
-            >
-              {address}
-            </span>
-            <span
-              className={cn('novacon:text-[10px] novacon:text-[var(--tuwa-text-secondary)]', classNames?.connectorName)}
-            >
-              {connectorName(connectorType)}
-            </span>
-          </div>
-        </div>
+        {/* Native button for keyboard and screen-reader access, kept sibling to the disconnect button */}
         <button
+          type="button"
+          onClick={onSwitch}
+          className={cn(
+            'novacon:flex novacon:min-w-0 novacon:flex-1 novacon:cursor-pointer novacon:items-center novacon:rounded-[var(--tuwa-rounded-corners)] novacon:text-left novacon:focus:outline-none novacon:focus-visible:ring-[length:var(--tuwa-ring-width)] novacon:focus-visible:ring-[var(--tuwa-text-accent)]',
+          )}
+        >
+          {/* Switch Indicator on Hover or Focus */}
+          <div
+            className={cn(
+              'novacon:absolute novacon:left-2 novacon:top-1/2 novacon:-translate-y-1/2 novacon:opacity-0 novacon:transition-opacity novacon:group-hover:opacity-100 novacon:group-focus-within:opacity-100',
+              classNames?.switchIndicator,
+            )}
+          >
+            <NovaSetIcon
+              outline="ArrowsRightLeftIcon"
+              className={cn('novacon:h-4 novacon:w-4 novacon:text-[var(--tuwa-text-accent)]', classNames?.switchIcon)}
+            />
+          </div>
+
+          <div
+            className={cn(
+              'novacon:flex novacon:items-center novacon:gap-3 novacon:ml-0 novacon:group-hover:ml-6 novacon:group-focus-within:ml-6 novacon:transition-all',
+              classNames?.content,
+            )}
+          >
+            <ConnectorIcon
+              connectorType={connectorType}
+              icon={icon}
+              chainId={chainId}
+              size={32}
+              badgeSize={16}
+              imageClassName="novacon:rounded-[var(--tuwa-rounded-corners)]"
+              wrapperClassName={classNames?.iconWrapper}
+              badgeClassName={classNames?.iconBadge}
+            />
+            <div className="novacon:flex novacon:flex-col">
+              <span
+                className={cn(
+                  'novacon:text-sm novacon:font-medium novacon:font-mono novacon:text-[var(--tuwa-text-primary)]',
+                  classNames?.walletName,
+                )}
+              >
+                {address}
+              </span>
+              <span
+                className={cn(
+                  'novacon:text-[10px] novacon:text-[var(--tuwa-text-secondary)]',
+                  classNames?.connectorName,
+                )}
+              >
+                {connectorName(connectorType)}
+              </span>
+            </div>
+          </div>
+        </button>
+        <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             onDisconnect(e);
@@ -1149,6 +1168,7 @@ const DefaultRecentlyConnectedRow = forwardRef<HTMLDivElement, RecentlyConnected
         <div className={cn('novacon:flex novacon:items-center novacon:gap-2', classNames?.actionsContainer)}>
           {onConnect && (
             <button
+              type="button"
               onClick={onConnect}
               disabled={isConnecting}
               className={cn(
@@ -1170,6 +1190,7 @@ const DefaultRecentlyConnectedRow = forwardRef<HTMLDivElement, RecentlyConnected
             </button>
           )}
           <button
+            type="button"
             onClick={onRemove}
             disabled={isConnecting}
             className={cn(
@@ -1203,7 +1224,8 @@ const DEFAULT_KEYBOARD_SHORTCUTS = {
  * wallets that are not remembered, `sessionStorage` (through `recentlyConnectedConnectorsListHelpers` of
  * `@tuwaio/orbit-core`), without the connected ones. Removing one writes that key in both. Connecting one calls `connect` of the Satellite store with the first chain of its network in
  * `appChains` or `solanaRPCUrls` of `NovaConnectProvider` (Ethereum Mainnet or Solana Mainnet without them); for the
- * impersonated wallet it first saves the address to `satellite-connect:impersonatedAddress`. The explorer link opens
+ * impersonated wallet it first saves the address to `satellite-connect:impersonatedAddress` (EVM) or
+ * `satellite-connect:impersonatedSolanaAddress` (Solana). The explorer link opens
  * in a new tab. Without wallets it shows the empty state, or nothing when `config.showEmptyState` is `false`.
  *
  * Keyboard shortcuts (`config.enableKeyboardShortcuts`) work while the focus is inside the screen.
@@ -1236,6 +1258,29 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
 
   // ARIA live region for announcements
   const [announcement, setAnnouncement] = useState<string>('');
+  // Single tracked timer so consecutive announcements replace the prior timeout and unmount clears it cleanly.
+  const announcementTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const announce = useCallback((message: string) => {
+    if (announcementTimerRef.current) {
+      clearTimeout(announcementTimerRef.current);
+    }
+    setAnnouncement(message);
+    announcementTimerRef.current = setTimeout(() => {
+      announcementTimerRef.current = null;
+      setAnnouncement('');
+    }, 3000);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (announcementTimerRef.current) {
+        clearTimeout(announcementTimerRef.current);
+        announcementTimerRef.current = null;
+      }
+    },
+    [],
+  );
+
   // A recent wallet that could not connect: `connect` does not reject, and while a wallet is connected no toast tells it
   const [connectFailed, setConnectFailed] = useState<boolean>(false);
 
@@ -1303,10 +1348,18 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
     setRecentListState(filtered.slice(0, maxRecentConnections));
   }, [connections, maxRecentConnections]);
 
-  // Initial load and sync with connections changes
+  // Initial load and sync with connections changes and cross-tab recent wallet updates
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     updateRecentList();
+    if (typeof window === 'undefined') return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === recentlyConnectedConnectorsListHelpers.STORAGE_KEY) {
+        updateRecentList();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, [updateRecentList]);
 
   /**
@@ -1328,8 +1381,7 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
         const announcement =
           customization?.labels?.switchAnnouncement?.(walletName) ??
           formatLabel(labels.switchedToWallet, { name: walletName });
-        setAnnouncement(announcement);
-        setTimeout(() => setAnnouncement(''), 3000);
+        announce(announcement);
 
         // Custom after switch handler
         if (customization?.handlers?.onAfterSwitch) {
@@ -1342,7 +1394,7 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
         }
       }
     },
-    [switchConnection, customization, labels, connectorName],
+    [switchConnection, customization, labels, connectorName, announce],
   );
 
   /**
@@ -1360,15 +1412,15 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
           if (!shouldProceed) return;
         }
 
-        disconnect(connectorType);
+        // Await disconnect completion before announcing or invoking onAfterDisconnect so failures route to catch.
+        await disconnect(connectorType);
 
         // Announce to screen readers
         const walletName = connectorName(connectorType);
         const announcement =
           customization?.labels?.disconnectAnnouncement?.(walletName) ??
           formatLabel(labels.disconnectedWallet, { name: walletName });
-        setAnnouncement(announcement);
-        setTimeout(() => setAnnouncement(''), 3000);
+        announce(announcement);
 
         // Custom after disconnect handler
         if (customization?.handlers?.onAfterDisconnect) {
@@ -1381,7 +1433,7 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
         }
       }
     },
-    [disconnect, customization, labels, connectorName],
+    [disconnect, customization, labels, connectorName, announce],
   );
 
   /**
@@ -1401,21 +1453,23 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
         }
 
         // The first chain of the app for the network of the wallet, as in the connect modal
+        const adapter = getAdapterFromConnectorType(connectorType);
         const chainId = getConnectChainId({
-          selectedAdapter: getAdapterFromConnectorType(connectorType),
+          selectedAdapter: adapter,
           appChains,
           solanaRPCUrls,
         });
         const walletName = connectorName(connectorType);
-        if (isImpersonatedConnector(connectorType)) impersonatedHelpers.setImpersonated(address.trim());
+        if (isImpersonatedConnector(connectorType)) setImpersonatedAddressForAdapter(address.trim(), adapter);
         setConnectFailed(false);
         await connect({ connectorType, chainId });
 
         const state = store?.getState();
         if (state?.connectionError) {
+          // User declining the wallet prompt is not an error condition; stay quiet and skip onConnectError.
+          if (isUserRejection(state.connectionError)) return;
           setConnectFailed(true);
-          setAnnouncement(labels.connectionError);
-          setTimeout(() => setAnnouncement(''), 3000);
+          announce(labels.connectionError);
           customization?.handlers?.onConnectError?.(connectorType, new Error(state.connectionError.message));
           return;
         }
@@ -1426,14 +1480,14 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
         const announcement =
           customization?.labels?.connectAnnouncement?.(walletName) ??
           formatLabel(labels.connectedWallet, { name: walletName });
-        setAnnouncement(announcement);
-        setTimeout(() => setAnnouncement(''), 3000);
+        announce(announcement);
 
         // Custom after connect handler
         if (customization?.handlers?.onAfterConnect) {
           customization.handlers.onAfterConnect(connectorType);
         }
       } catch (error) {
+        if (isUserRejection(error)) return;
         console.error('Failed to reconnect:', error);
         if (customization?.handlers?.onConnectError) {
           customization.handlers.onConnectError(connectorType, error as Error);
@@ -1442,7 +1496,7 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
         setConnectingRecent(null);
       }
     },
-    [connect, store, customization, labels, appChains, solanaRPCUrls, connectorName],
+    [connect, store, customization, labels, appChains, solanaRPCUrls, connectorName, announce],
   );
 
   /**
@@ -1494,12 +1548,17 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
     }
   };
 
-  // `undefined` when the chain of the active connection has no block explorer
+  // `undefined` when the chain of the active connection has no valid http(s) block explorer
   const activeExplorerLink = (() => {
     if (!activeConnection?.connectorType) return undefined;
     try {
       const adapter = getAdapter(getAdapterFromConnectorType(activeConnection.connectorType));
-      return adapter?.getExplorerUrl?.(`/address/${activeConnection.address}`, setChainId(activeConnection.chainId));
+      return safeHttpUrl(
+        adapter?.getExplorerUrl?.(
+          `/address/${encodeURIComponent(activeConnection.address)}`,
+          setChainId(activeConnection.chainId),
+        ),
+      );
     } catch {
       return undefined;
     }

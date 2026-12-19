@@ -9,6 +9,7 @@ import makeBlockie from 'ethereum-blockies-base64';
 import { ComponentPropsWithoutRef, ComponentType, forwardRef, useCallback, useState } from 'react';
 
 import { useNovaConnectLabels } from '../hooks/useNovaConnectLabels';
+import { toCleanIconUrl } from '../utils/cleanIconUrl';
 
 // --- Types for Customization ---
 /** Props of the loading overlay of {@link WalletAvatar} (`customization.components.LoadingOverlay`). */
@@ -227,6 +228,8 @@ const DefaultAvatarImage = ({ src, isLoading, onLoad, onError, address, ensAvata
       onError={onError}
       loading="lazy"
       decoding="async"
+      // Prevent leaking the host page URL via Referer headers when loading third-party ENS/SNS avatar hosts.
+      referrerPolicy="no-referrer"
       draggable={false}
     />
   );
@@ -291,10 +294,11 @@ export const WalletAvatar = forwardRef<HTMLDivElement, WalletAvatarProps>(
     ref,
   ) => {
     const labels = useNovaConnectLabels();
+    const cleanEnsAvatar = toCleanIconUrl(ensAvatar);
 
     // State management
-    const [imageSrc, setImageSrc] = useState<string | null>(ensAvatar ?? null);
-    const [isLoading, setIsLoading] = useState(Boolean(ensAvatar));
+    const [imageSrc, setImageSrc] = useState<string | null>(cleanEnsAvatar);
+    const [isLoading, setIsLoading] = useState(Boolean(cleanEnsAvatar));
     const [hasError, setHasError] = useState(false);
 
     // Extract custom components and utilities
@@ -323,18 +327,18 @@ export const WalletAvatar = forwardRef<HTMLDivElement, WalletAvatarProps>(
     // Generate alt text for accessibility
     const imageAltText = altText
       ? altText
-      : hasError || !ensAvatar
+      : hasError || !cleanEnsAvatar
         ? `${labels.walletAvatar} ${formattedAddress}`
         : `${labels.ensAvatar} ${formattedAddress}`;
 
     // A new avatar URL loads again. Compared while rendering, not in an effect: an effect also runs on mount, after a
     // cached image has already fired `load` (a remount after a transaction), and put the avatar back into its loading
     // state for good
-    const [shownEnsAvatar, setShownEnsAvatar] = useState(ensAvatar);
-    if (ensAvatar !== shownEnsAvatar) {
-      setShownEnsAvatar(ensAvatar);
-      setImageSrc(ensAvatar ?? null);
-      setIsLoading(Boolean(ensAvatar));
+    const [shownEnsAvatar, setShownEnsAvatar] = useState(cleanEnsAvatar);
+    if (cleanEnsAvatar !== shownEnsAvatar) {
+      setShownEnsAvatar(cleanEnsAvatar);
+      setImageSrc(cleanEnsAvatar);
+      setIsLoading(Boolean(cleanEnsAvatar));
       setHasError(false);
     }
 
@@ -397,7 +401,7 @@ export const WalletAvatar = forwardRef<HTMLDivElement, WalletAvatarProps>(
             onLoad={handleImageLoad}
             onError={handleImageError}
             address={address}
-            ensAvatar={ensAvatar}
+            ensAvatar={cleanEnsAvatar}
             size={size}
           />
         )}

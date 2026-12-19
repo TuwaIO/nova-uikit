@@ -74,4 +74,30 @@ describe('BalanceDisplay', () => {
     expect(loading).toContain('novacon:flex novacon:h-4 novacon:w-4');
     expect(loading).toContain('"size":14');
   });
+
+  it('omits non-standard role="text" on balance and empty paragraphs while preserving sr-only text', () => {
+    const withBalance = render(BalanceDisplay as (p: BalanceDisplayProps) => unknown, {
+      balance: { value: '1.5', symbol: 'ETH' },
+    }) as ReactElement<{ children: unknown[] }>;
+    const balanceEl = withBalance.props.children.filter(isValidElement)[0] as ReactElement & {
+      type: (props: unknown) => ReactElement<Record<string, unknown>>;
+    };
+    const balanceP = balanceEl.type(balanceEl.props);
+    expect(balanceP.type).toBe('p');
+    expect(balanceP.props.role).toBeUndefined();
+    expect(JSON.stringify(balanceP)).toContain('1.5');
+    expect(JSON.stringify(balanceP)).toContain('novacon:sr-only');
+
+    unmount();
+    const empty = render(BalanceDisplay as (p: BalanceDisplayProps) => unknown, {
+      balance: null,
+    }) as ReactElement<{ children: unknown[] }>;
+    const emptyEl = empty.props.children.filter(isValidElement)[0] as ReactElement & {
+      type: (props: unknown) => ReactElement<Record<string, unknown>>;
+    };
+    const emptyP = emptyEl.type(emptyEl.props);
+    expect(emptyP.type).toBe('p');
+    expect(emptyP.props.role).toBeUndefined();
+    expect(JSON.stringify(emptyP)).toContain(defaultLabels.noBalanceAvailable);
+  });
 });

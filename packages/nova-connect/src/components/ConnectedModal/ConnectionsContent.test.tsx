@@ -10,11 +10,20 @@ import { chineseLabels } from '../../i18n/zh';
 
 // The recent wallets list (the only array state of the component) can be preset by a test
 let recentList: unknown[] | undefined;
+const stateSetters: ReturnType<typeof vi.fn>[] = [];
+const effectCleanups: Array<() => void> = [];
 
 vi.mock('react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react')>()),
-  useState: (initial: unknown) => [Array.isArray(initial) && recentList ? recentList : initial, vi.fn()],
-  useEffect: vi.fn(),
+  useState: (initial: unknown) => {
+    const setter = vi.fn();
+    stateSetters.push(setter);
+    return [Array.isArray(initial) && recentList ? recentList : initial, setter];
+  },
+  useEffect: (effect: () => unknown) => {
+    const cleanup = effect();
+    if (typeof cleanup === 'function') effectCleanups.push(cleanup as () => void);
+  },
   useCallback: (fn: unknown) => fn,
   useMemo: (fn: () => unknown) => fn(),
   useRef: (initial: unknown) => ({ current: initial }),
@@ -72,6 +81,8 @@ const drawRow = (row: Element): Element =>
 describe('ConnectionsContent', () => {
   beforeEach(() => {
     recentList = undefined;
+    stateSetters.length = 0;
+    while (effectCleanups.length) effectCleanups.pop()?.();
     labels = defaultLabels;
     storeState = {
       connections: {},
@@ -204,7 +215,7 @@ describe('ConnectionsContent', () => {
   it('tells a recent wallet that failed to connect and runs only the error handler', async () => {
     recentList = [[connection.connectorType, { address: connection.address, disconnectedTimestamp: 1 }]];
     storeState.getConnectors = () => ({ evm: [{ name: 'MetaMask' }] });
-    storeState.connectionError = { message: 'User rejected the request' };
+    storeState.connectionError = { message: 'Connector not found' };
     const onAfterConnect = vi.fn();
     const onConnectError = vi.fn();
 
@@ -217,9 +228,125 @@ describe('ConnectionsContent', () => {
     expect(onConnectError).toHaveBeenCalledWith(
       connection.connectorType,
       expect.objectContaining({
-        message: 'User rejected the request',
+        message: 'Connector not found',
       }),
     );
+  });
+
+  it('ignores user rejection when reconnecting a recent wallet without firing onConnectError', async () => {
+    recentList = [[connection.connectorType, { address: connection.address, disconnectedTimestamp: 1 }]];
+    storeState.getConnectors = () => ({ evm: [{ name: 'MetaMask' }] });
+    storeState.connectionError = { message: 'User rejected the request', raw: { code: 4001 } };
+    const onAfterConnect = vi.fn();
+    const onConnectError = vi.fn();
+
+    const element = ConnectionsContent({ customization: { handlers: { onAfterConnect, onConnectError } } }) as Element;
+    const recentSection = childrenOf(element).find((child) => childrenOf(child).length > 0) as Element;
+    const [row] = childrenOf(recentSection);
+    await (row.props.onConnect as () => Promise<void>)();
+
+    expect(onAfterConnect).not.toHaveBeenCalled();
+    expect(onConnectError).not.toHaveBeenCalled();
+  });
+
+  it('sets type="button" on every button inside active and recent connector rows', () => {
+    const collectButtons = (node: unknown): Element[] => {
+      if (Array.isArray(node)) return node.flatMap(collectButtons);
+      if (!isValidElement(node)) return [];
+      const el = node as Element;
+      return [...(el.type === 'button' ? [el] : []), ...collectButtons(el.props.children)];
+    };
+
+    storeState.getAdapter = () => ({ getExplorerUrl: (path: string) => `https://etherscan.io${path}` });
+    const activeRow = drawRow(rowsFor(connection)[0]);
+    const activeButtons = collectButtons(activeRow);
+    expect(activeButtons.length).toBe(3);
+    for (const btn of activeButtons) expect(btn.props.type).toBe('button');
+
+    recentList = [[connection.connectorType, { address: connection.address, disconnectedTimestamp: 1 }]];
+    storeState.connections = {};
+    storeState.activeConnection = undefined;
+    storeState.getConnectors = () => ({ evm: [{ name: 'MetaMask' }] });
+    const element = ConnectionsContent({}) as Element;
+    const recentSection = childrenOf(element).find((child) => childrenOf(child).length > 0) as Element;
+    const recentRow = drawRow(childrenOf(recentSection)[0]);
+    const recentButtons = collectButtons(recentRow);
+    expect(recentButtons.length).toBe(2);
+    for (const btn of recentButtons) expect(btn.props.type).toBe('button');
+  });
+
+  it('awaits disconnect before calling onAfterDisconnect and routes async disconnect failures to onDisconnectError', async () => {
+    let resolveDisconnect!: () => void;
+    storeState.disconnect = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveDisconnect = resolve;
+        }),
+    );
+    const onAfterDisconnect = vi.fn();
+    storeState.connections = { [connection.connectorType]: connection };
+    storeState.activeConnection = connection;
+    const element = ConnectionsContent({ customization: { handlers: { onAfterDisconnect } } }) as Element;
+    const section = childrenOf(element).find((child) => 'count' in child.props)!;
+    const activeRow = childrenOf(section)[0];
+    const disconnectPromise = (activeRow.props.onDisconnect as (e: unknown) => Promise<void>)({
+      stopPropagation: vi.fn(),
+    });
+
+    await Promise.resolve();
+    expect(onAfterDisconnect).not.toHaveBeenCalled();
+
+    resolveDisconnect();
+    await disconnectPromise;
+    expect(onAfterDisconnect).toHaveBeenCalledWith(connection.connectorType);
+
+    // Async rejection must route to onDisconnectError and never call onAfterDisconnect
+    onAfterDisconnect.mockClear();
+    const onDisconnectError = vi.fn();
+    const err = new Error('disconnect failed');
+    storeState.disconnect = vi.fn().mockRejectedValue(err);
+    const el2 = ConnectionsContent({
+      customization: { handlers: { onAfterDisconnect, onDisconnectError } },
+    }) as Element;
+    const row2 = childrenOf(childrenOf(el2).find((child) => 'count' in child.props)!)[0];
+    await (row2.props.onDisconnect as (e: unknown) => Promise<void>)({ stopPropagation: vi.fn() });
+
+    expect(onAfterDisconnect).not.toHaveBeenCalled();
+    expect(onDisconnectError).toHaveBeenCalledWith(connection.connectorType, err);
+  });
+
+  it('clears pending announcement timeout on re-announce and on unmount', async () => {
+    vi.useFakeTimers();
+    const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+    try {
+      storeState.connections = { [connection.connectorType]: connection };
+      storeState.activeConnection = connection;
+      storeState.switchConnection = vi.fn().mockResolvedValue(undefined);
+      stateSetters.length = 0;
+      effectCleanups.length = 0;
+
+      const element = ConnectionsContent({}) as Element;
+      const onKeyDown = element.props.onKeyDown as (event: object) => void;
+      const section = childrenOf(element).find((child) => 'count' in child.props)!;
+      const activeRow = childrenOf(section)[0];
+
+      // Trigger two announcements back-to-back -> second must cancel the first timer
+      await (activeRow.props.onDisconnect as (e: unknown) => Promise<void>)({ stopPropagation: vi.fn() });
+      const clearCallsAfterFirst = clearTimeoutSpy.mock.calls.length;
+      await (activeRow.props.onDisconnect as (e: unknown) => Promise<void>)({ stopPropagation: vi.fn() });
+      expect(clearTimeoutSpy.mock.calls.length).toBeGreaterThan(clearCallsAfterFirst);
+
+      // Unmount cleanup must cancel the active announcement timer so setAnnouncement('') does not run after unmount
+      const setAnnouncement = stateSetters[1];
+      setAnnouncement.mockClear();
+      while (effectCleanups.length) effectCleanups.pop()?.();
+      vi.advanceTimersByTime(5000);
+      expect(setAnnouncement).not.toHaveBeenCalled();
+      expect(onKeyDown).toBeTypeOf('function');
+    } finally {
+      clearTimeoutSpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it('runs the after-handler when the recent wallet is the active one', async () => {
@@ -237,5 +364,73 @@ describe('ConnectionsContent', () => {
     await (row.props.onConnect as () => Promise<void>)();
 
     expect(onAfterConnect).toHaveBeenCalledWith(connection.connectorType);
+  });
+
+  it('renders a non-active connected row with a native switch button and sibling disconnect button', () => {
+    const onSwitch = storeState.switchConnection as ReturnType<typeof vi.fn>;
+    const rows = rowsFor(connection, { ...connection, connectorType: 'evm:rainbow' });
+    const inactiveRow = drawRow(rows[1]);
+
+    // Container itself must not be a clickable div without button semantics
+    expect(inactiveRow.props.onClick).toBeUndefined();
+
+    const [switchBtn, disconnectBtn] = childrenOf(inactiveRow);
+    expect(switchBtn.type).toBe('button');
+    expect(switchBtn.props.type).toBe('button');
+    expect(typeof switchBtn.props.onClick).toBe('function');
+
+    expect(disconnectBtn.type).toBe('button');
+    expect(disconnectBtn.props.type).toBe('button');
+
+    (switchBtn.props.onClick as () => void)();
+    expect(onSwitch).toHaveBeenCalledWith('evm:rainbow');
+  });
+
+  it('stores a recent Solana impersonated address under satellite-connect:impersonatedSolanaAddress before reconnecting', async () => {
+    const SOLANA_ADDRESS = 'So11111111111111111111111111111111111111112';
+    const map = new Map<string, string>();
+    const originalWindow = globalThis.window;
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      writable: true,
+      value: {
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        localStorage: {
+          getItem: (k: string) => map.get(k) ?? null,
+          setItem: (k: string, v: string) => map.set(k, v),
+          removeItem: (k: string) => map.delete(k),
+        },
+      },
+    });
+
+    try {
+      recentList = [['solana:impersonatedwallet', { address: SOLANA_ADDRESS, disconnectedTimestamp: 1 }]];
+      storeState.getConnectors = () => ({ solana: [{ name: 'Impersonated Connector' }] });
+      const connect = storeState.connect as ReturnType<typeof vi.fn>;
+
+      const element = ConnectionsContent({}) as Element;
+      const recentSection = childrenOf(element).find((child) => childrenOf(child).length > 0) as Element;
+      const [row] = childrenOf(recentSection);
+
+      await (row.props.onConnect as () => Promise<void>)();
+
+      expect(map.get('satellite-connect:impersonatedSolanaAddress')).toBe(SOLANA_ADDRESS);
+      expect(map.get('satellite-connect:impersonatedAddress')).toBeUndefined();
+      expect(connect).toHaveBeenCalledWith({
+        connectorType: 'solana:impersonatedwallet',
+        chainId: 'mainnet',
+      });
+    } finally {
+      if (originalWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        Object.defineProperty(globalThis, 'window', {
+          configurable: true,
+          writable: true,
+          value: originalWindow,
+        });
+      }
+    }
   });
 });

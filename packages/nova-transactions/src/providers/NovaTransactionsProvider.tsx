@@ -38,7 +38,8 @@ import {
 } from '../components';
 import { defaultLabels } from '../i18n/en';
 import { NovaTransactionsLabels } from '../i18n/types';
-import { closedToasts, rememberClosedToast } from '../utils/closedToasts';
+import { CLOSED_TOASTS_STORAGE_KEY, closedToasts, rememberClosedToast } from '../utils/closedToasts';
+import { nextPreSubmitToastId } from '../utils/preSubmitToastId';
 import {
   isUserRejection,
   latestRecordOf,
@@ -50,6 +51,7 @@ import {
   toastStepFor,
 } from '../utils/replacement';
 import { txSoundsOf } from '../utils/txSounds';
+import { isTxOfWallet } from '../utils/txStatus';
 import { NovaTransactionsErrorContext, VALIDATION_ERROR_CONTAINER_ID } from './NovaTransactionsErrorContext';
 import { NovaTransactionsLabelsProvider, useOfferLabels } from './NovaTransactionsLabelsProvider';
 
@@ -181,6 +183,9 @@ export function NovaTransactionsProvider<T extends Transaction>({
   // The id of the toast of each operation, kept once seen: the first record of a chain may leave the pool before the last
   const toastIdsRef = useRef(new Map<string, string>());
   const walletsSeenRef = useRef(new Set<string>());
+  const prevWalletRef = useRef<string | undefined>(connectedWalletAddress);
+  // Toast ids dismissed programmatically (wallet switch/disconnect or cross-tab sync) so onClose does not write closedToasts
+  const programmaticDismissIdsRef = useRef(new Set<string>());
 
   const toastContainerId = 'nova-transactions';
 
@@ -199,51 +204,65 @@ export function NovaTransactionsProvider<T extends Transaction>({
   const mergedLabels = useMemo(() => deepMerge(defaultLabels, labels || {}), [labels]);
   useOfferLabels(mergedLabels);
 
-  const toldPreSubmitErrors = useRef(new WeakSet<object>());
+  const [toldPreSubmitErrors] = useState(() => new WeakSet<object>());
+  const markPreSubmitErrorTold = useCallback(
+    (error: unknown): boolean => {
+      // A failed Retry reaches both the provider wrapper and TrackingTxModal; sharing this WeakSet
+      // via NovaTransactionsErrorContext ensures the same thrown error renders only a single toast.
+      if (typeof error !== 'object' || error === null) return false;
+      if (toldPreSubmitErrors.has(error)) return true;
+      toldPreSubmitErrors.add(error);
+      return false;
+    },
+    [toldPreSubmitErrors],
+  );
   // Read when something happens: an object written in place of the prop must not renew what the modals are given
   const soundsRef = useRef(sounds);
   useEffect(() => {
     soundsRef.current = sounds;
   }, [sounds]);
+  // Track the latest lastTxKey so wrappedExecuteTxAction compares before vs after await instead of a stale closure
+  const lastTxKeyRef = useRef(initialTx?.lastTxKey);
+  useEffect(() => {
+    lastTxKeyRef.current = initialTx?.lastTxKey;
+  }, [initialTx?.lastTxKey]);
 
   /**
    * Fires a top-center error toast for any error that occurs before the transaction
    * enters the store pool (i.e., while `initialTx` is still `undefined`).
    */
   const showPreSubmitErrorToast = useCallback(
-    (error: unknown) => {
-      // A failed Retry comes here from the provider and from the modal around it, which alone sees what fails before it
-      if (typeof error === 'object' && error !== null) {
-        if (toldPreSubmitErrors.current.has(error)) return;
-        toldPreSubmitErrors.current.add(error);
-      }
+    (error: unknown, options?: { title?: string; message?: string }) => {
+      if (markPreSubmitErrorTold(error)) return;
       playNovaSound('error', soundsRef.current);
       if (!enabledFeatures.validationErrorToast) return;
 
       const message = error instanceof Error ? error.message : String(error);
       const rawError =
         error instanceof Error ? JSON.stringify({ name: error.name, message: error.message }, null, 2) : message;
-      const fieldName = (error as { field?: string }).field;
+      const fieldName = typeof error === 'object' && error !== null ? (error as { field?: string }).field : undefined;
 
       toast(
         (props: ToastContentProps) => (
           <ToastValidationError
             {...props}
-            message={message}
+            message={options?.message ?? message}
             rawError={rawError}
             fieldName={fieldName}
+            title={options?.title}
             customization={customization?.validationErrorToast}
           />
         ),
         {
-          toastId: `nova-pre-submit-${Date.now()}`,
+          // Append a monotonic counter so two errors thrown within the same millisecond do not share a toastId.
+          toastId: nextPreSubmitToastId(),
           type: 'error',
           containerId: VALIDATION_ERROR_CONTAINER_ID,
           closeOnClick: false,
         },
       );
     },
-    [enabledFeatures.validationErrorToast, customization?.validationErrorToast],
+    [enabledFeatures.validationErrorToast, customization?.validationErrorToast, markPreSubmitErrorTold],
   );
 
   /**
@@ -256,20 +275,22 @@ export function NovaTransactionsProvider<T extends Transaction>({
    */
   const wrappedExecuteTxAction = useCallback(
     async (...args: Parameters<ITxTrackingStore<T>['executeTxAction']>) => {
+      const keyBefore = lastTxKeyRef.current;
       try {
         await executeTxAction(...args);
       } catch (e) {
-        // Only show the pre-submit toast when the transaction never reached the pool.
-        // If initialTx has a lastTxKey the transaction was already submitted — that
-        // error path is handled by the tracking modal's own error UI.
-        const wasPreSubmit = !initialTx?.lastTxKey;
+        // Only show the pre-submit toast when no new transaction key was recorded during this attempt.
+        // Comparing the live ref avoids hiding retry failures (where the previous key stays set) and
+        // avoids duplicate toasts when a new key was assigned before throwing.
+        const keyAfter = lastTxKeyRef.current;
+        const wasPreSubmit = !keyAfter || keyAfter === keyBefore;
         if (wasPreSubmit && !isUserRejection(e)) {
           showPreSubmitErrorToast(e);
         }
         throw e;
       }
     },
-    [executeTxAction, initialTx?.lastTxKey, showPreSubmitErrorToast],
+    [executeTxAction, showPreSubmitErrorToast],
   );
 
   // Memoized function to show or update a transaction progress toast.
@@ -312,6 +333,7 @@ export function NovaTransactionsProvider<T extends Transaction>({
           // Toasts here close by the cross alone. One whose transaction goes on waiting stays closed after a page load: it came
           // back each time, for a transaction a person had seen and put away. A change of its state opens it again
           onClose: () => {
+            if (programmaticDismissIdsRef.current.delete(toastId)) return;
             const pool = prevTransactionsRef.current;
             const current = pool[tx.txKey];
             const latest = current && latestRecordOf(current, pool);
@@ -387,15 +409,49 @@ export function NovaTransactionsProvider<T extends Transaction>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connectedWalletAddress]);
 
-  // Effect 2: Handles toast UPDATES when the connected wallet address change.
+  // Sync dismissed pending toasts across tabs via storage events on `nova-transactions:closedToasts`
   useEffect(() => {
-    // This ensures that visible toasts re-render to show/hide wallet-specific actions
-    // like "Speed Up", even for completed transactions.
+    if (typeof window === 'undefined' || !enabledFeatures.toasts) return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== CLOSED_TOASTS_STORAGE_KEY && event.key !== null) return;
+      const closed = closedToasts();
+      const pool = prevTransactionsRef.current;
+      Object.values(pool).forEach((tx) => {
+        if (successorOf(tx, pool) || !tx.pending) return;
+        const toastId = toastIdOf(tx, pool, toastIdsRef.current);
+        if ((closed.has(tx.txKey) || closed.has(toastId)) && toast.isActive(toastId, toastContainerId)) {
+          programmaticDismissIdsRef.current.add(toastId);
+          toast.dismiss({ id: toastId, containerId: toastContainerId });
+        }
+      });
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [enabledFeatures.toasts]);
+
+  // Effect 2: Handles toast UPDATES and DISMISSALS when the connected wallet address changes.
+  useEffect(() => {
+    const prevWallet = prevWalletRef.current;
+    prevWalletRef.current = connectedWalletAddress;
+    const switchedOrDisconnected = prevWallet !== undefined && prevWallet !== connectedWalletAddress;
+    if (switchedOrDisconnected && prevWallet) {
+      walletsSeenRef.current.delete(prevWallet);
+    }
+
+    // Dismiss active toasts belonging to the previous wallet on switch/disconnect, and re-render remaining toasts
+    // to show/hide wallet-specific actions like "Speed Up".
     Object.values(transactionsPool).forEach((tx) => {
+      if (successorOf(tx, transactionsPool)) return;
       const toastId = toastIdOf(tx, transactionsPool, toastIdsRef.current);
-      if (toast.isActive(toastId, toastContainerId) && !successorOf(tx, transactionsPool)) {
-        showOrUpdateToast(tx, toastId);
+      if (!toast.isActive(toastId, toastContainerId)) return;
+
+      if (switchedOrDisconnected && !isTxOfWallet(tx, connectedWalletAddress)) {
+        programmaticDismissIdsRef.current.add(toastId);
+        toast.dismiss({ id: toastId, containerId: toastContainerId });
+        return;
       }
+
+      showOrUpdateToast(tx, toastId);
     });
     // Not on the pool: Effect 1 has updated what changed, and each write updated every open toast again
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -426,8 +482,9 @@ export function NovaTransactionsProvider<T extends Transaction>({
     () => ({
       customization: customization?.validationErrorToast,
       enabled: enabledFeatures.validationErrorToast,
+      markPreSubmitErrorTold,
     }),
-    [customization?.validationErrorToast, enabledFeatures.validationErrorToast],
+    [customization?.validationErrorToast, enabledFeatures.validationErrorToast, markPreSubmitErrorTold],
   );
 
   return (

@@ -74,6 +74,9 @@ export const ukrainianLabels: NovaConnectLabels = {
   // Форма імітації - Підписи для функції імітації адреси гаманця
   enterWalletAddressOrAddressName: 'Введіть адресу гаманця або його ім’я для імітації',
   walletAddressPlaceholder: '0x...',
+  solanaAddressPlaceholder: 'Адреса Solana',
+  solanaImpersonateReadOnlyNotice:
+    'Режим тільки читання: баланси, історія та відстеження транзакцій працюють. Підпис, надсилання транзакцій і вхід через гаманець вимкнено.',
 
   // Повідомлення про помилки - Повідомлення про помилки для користувача
   noConnectorsFound: `З'єднувачі не знайдені`,

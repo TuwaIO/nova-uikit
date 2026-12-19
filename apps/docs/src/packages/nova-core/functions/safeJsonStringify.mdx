@@ -1,0 +1,35 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Packages/nova-core/Functions/safeJsonStringify" />
+
+# safeJsonStringify()
+
+> **safeJsonStringify**(`value`, `space?`): `string`
+
+Defined in: utils/safeJsonStringify.ts:16
+
+Serializes a value to JSON without throwing on `BigInt` values, circular references,
+or throwing getters / `toJSON` implementations.
+
+`undefined` and other values for which `JSON.stringify` returns `undefined` (or throws)
+return an empty string so callers can safely trim or render the result.
+
+## Parameters
+
+### value
+
+`unknown`
+
+The value to serialize.
+
+### space?
+
+`string` \| `number`
+
+Optional indentation passed to `JSON.stringify`.
+
+## Returns
+
+`string`
+
+The serialized JSON string, or `''` when the value cannot be serialized or yields `undefined`.

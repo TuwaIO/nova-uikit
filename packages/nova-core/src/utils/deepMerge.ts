@@ -4,6 +4,8 @@ import { isRecord } from '@tuwaio/orbit-core';
  * @file This file contains a utility for performing a deep (recursive) merge of two objects.
  */
 
+const UNSAFE_MERGE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 /**
  * Recursively merges the properties of a source object into a target object.
  * This function creates a new object and does not mutate the original target.
@@ -26,6 +28,9 @@ export function deepMerge<T extends object>(target: T, source: Partial<T>): T {
   if (isRecord(target) && isRecord(source)) {
     // Iterate over the keys in the source object.
     Object.keys(source).forEach((key) => {
+      // Skip prototype-chain keys so merging parsed JSON from untrusted inputs cannot alter the result prototype.
+      if (UNSAFE_MERGE_KEYS.has(key)) return;
+
       const targetValue = target[key as keyof T];
       const sourceValue = source[key as keyof T];
 

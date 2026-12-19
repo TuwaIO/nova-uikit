@@ -130,6 +130,10 @@ export type NovaConnectLabels = {
   enterWalletAddressOrAddressName: string;
   /** Placeholder of the impersonation address field (default: `0x...`) */
   walletAddressPlaceholder: string;
+  /** Placeholder of the Solana impersonation address field (default: `Solana address`) */
+  solanaAddressPlaceholder: string;
+  /** View-only notice shown on the Solana impersonation screen */
+  solanaImpersonateReadOnlyNotice: string;
 
   // Error messages - User-facing error notifications and descriptions
   /** Title shown when a network has no wallets, and the empty chain list (default: `No Connectors Found`) */

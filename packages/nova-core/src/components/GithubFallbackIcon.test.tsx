@@ -85,4 +85,51 @@ describe('GithubFallbackIcon', () => {
 
     expect(fetch).toHaveBeenCalledTimes(1);
   });
+
+  it('evicts transient 5xx failures from svgRequests so a later mount can retry', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockResolvedValueOnce({ ok: true, status: 200, text: async () => '<svg></svg>' });
+    vi.stubGlobal('fetch', fetch);
+
+    GithubFallbackIcon({ githubSrc: 'tokens/branded/RETRY5XX.svg', remoteFallback: true });
+    await settle();
+    GithubFallbackIcon({ githubSrc: 'tokens/branded/RETRY5XX.svg', remoteFallback: true });
+    await settle();
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('evicts transient network rejections from svgRequests so a later mount can retry', async () => {
+    const fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Network error'))
+      .mockResolvedValueOnce({ ok: true, status: 200, text: async () => '<svg></svg>' });
+    vi.stubGlobal('fetch', fetch);
+
+    GithubFallbackIcon({ githubSrc: 'tokens/branded/RETRYNET.svg', remoteFallback: true });
+    await settle();
+    GithubFallbackIcon({ githubSrc: 'tokens/branded/RETRYNET.svg', remoteFallback: true });
+    await settle();
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    'wallets/background/../../../../attacker/repo/main/evil.svg',
+    '/attacker/repo/main/evil.svg',
+    'wallets/background/foo%2fbar.svg',
+    'wallets/background/foo\\bar.svg',
+    'wallets/background/foo.svg?raw=1',
+    'wallets/background/foo.svg#frag',
+    'other/background/foo.svg',
+  ])('blocks path traversal and non-allowlisted githubSrc %s without fetching', (unsafeSrc) => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+
+    GithubFallbackIcon({ githubSrc: unsafeSrc, remoteFallback: true });
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });

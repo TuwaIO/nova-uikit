@@ -19,8 +19,8 @@ const GITHUB_RAW_URL =
 const svgCache = new Map<string, { src: string; isMono: boolean }>();
 
 /**
- * The request of each icon, kept with its answer, good or bad, for the life of the page: a table of one token asked GitHub
- * once per row, and an icon the repository does not have or a request that failed was asked for again on every mount.
+ * In-flight and completed requests per icon path list: deduplicates concurrent mounts and caches permanent 404 misses
+ * for this pinned commit, while evicting transient network or non-404 HTTP failures so later mounts can recover.
  */
 const svgRequests = new Map<string, Promise<{ svg: string; path: string }>>();
 
@@ -29,21 +29,33 @@ const requestSvg = (paths: string[]): Promise<{ svg: string; path: string }> => 
   const key = paths.join('|');
   let request = svgRequests.get(key);
   if (!request) {
+    let permanentNotFound = false;
     request = (async () => {
       for (const path of paths) {
         const response = await fetch(`${GITHUB_RAW_URL}/${path}`);
         if (response.ok) return { svg: await response.text(), path };
         if (response.status !== 404) throw new Error(`Failed to load icon: ${response.status}`);
       }
+      permanentNotFound = true;
       throw new Error('The repository has no such icon');
     })();
+    // Evict transient network or 5xx/non-404 rejections so an offline blip or outage does not poison the icon until reload.
+    request.catch(() => {
+      if (!permanentNotFound && svgRequests.get(key) === request) {
+        svgRequests.delete(key);
+      }
+    });
     svgRequests.set(key, request);
   }
   return request;
 };
 
-/** A path without a file name, as for a wallet with an empty name: there is nothing to ask for. */
-const hasFileName = (githubSrc: string) => !/(^|\/)\.svg$/.test(githubSrc);
+/**
+ * Strict allowlist for icon paths inside the pinned web3icons commit.
+ * Rejects empty stems, `..` traversal, leading slashes, backslashes, percent-encoding, queries, and fragments.
+ */
+const SAFE_GITHUB_ICON_PATH = /^(?:wallets|networks|tokens)\/(?:background|branded|mono)\/[A-Za-z0-9-]+\.svg$/;
+const isSafeGithubPath = (githubSrc: string) => SAFE_GITHUB_ICON_PATH.test(githubSrc);
 
 /**
  * Loading state for the icon fetch operation.
@@ -109,14 +121,15 @@ export function GithubFallbackIcon({
   const alternativesKey = alternativeSrcs?.join('|') ?? '';
 
   useEffect(() => {
-    // Not asked for, or loaded by another instance already
-    if (!remoteFallback || svgCache.has(cacheKey) || !hasFileName(githubSrc)) return;
+    // Not asked for, invalid path, or loaded by another instance already
+    if (!remoteFallback || svgCache.has(cacheKey) || !isSafeGithubPath(githubSrc)) return;
 
     let isMounted = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFetchState('loading');
 
-    requestSvg([githubSrc, ...(alternativesKey ? alternativesKey.split('|') : [])]).then(
+    const safeAlternatives = alternativesKey ? alternativesKey.split('|').filter(isSafeGithubPath) : [];
+    requestSvg([githubSrc, ...safeAlternatives]).then(
       ({ svg, path }) => {
         if (!isMounted) return;
         const icon = { src: svgToBase64(svg, firstPathFill), isMono: path.includes('/mono/') };
@@ -135,7 +148,7 @@ export function GithubFallbackIcon({
     };
   }, [githubSrc, alternativesKey, firstPathFill, cacheKey, remoteFallback]);
 
-  if (!remoteFallback || !hasFileName(githubSrc)) {
+  if (!remoteFallback || !isSafeGithubPath(githubSrc)) {
     return <FallbackIcon content={fallbackContent} className={className} />;
   }
 

@@ -1,7 +1,8 @@
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme) prefix(novacon);
 @import 'tailwindcss/utilities.css' layer(utilities) prefix(novacon);
-@import 'tw-animate-css'; /*TODO: need warning about this in docs*/
+/* PostCSS inlines tw-animate-css into dist/index.css at build time; consumers do not need it installed. */
+@import 'tw-animate-css';
 
 @theme {
   --animate-float: novacon-float var(--tw-duration, 4000ms) var(--tw-ease, ease-in-out) infinite;

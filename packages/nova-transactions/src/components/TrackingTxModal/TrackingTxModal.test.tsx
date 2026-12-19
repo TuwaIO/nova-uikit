@@ -12,6 +12,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { defaultLabels } from '../../i18n/en';
 
+vi.mock('react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react')>()),
+  useRef: (initial: unknown) => ({ current: initial }),
+  useState: (initial: unknown) => [typeof initial === 'function' ? (initial as () => unknown)() : initial, () => {}],
+}));
+
 const { showPreSubmitErrorToast } = vi.hoisted(() => ({ showPreSubmitErrorToast: vi.fn() }));
 
 vi.mock('../../providers/NovaTransactionsLabelsProvider', () => ({ useLabels: () => defaultLabels }));
@@ -139,6 +145,7 @@ describe('TrackingTxModal', () => {
       initialTx,
       executeTxAction,
       transactionsPool: { '0xabc': failedTx },
+      connectedWalletAddress: failedTx.from,
       onClose: vi.fn(),
       onOpenAllTransactions: vi.fn(),
     });
@@ -197,6 +204,7 @@ describe('TrackingTxModal', () => {
         initialTx,
         executeTxAction: vi.fn(),
         transactionsPool: { '0xabc': failedTx },
+        connectedWalletAddress: failedTx.from,
         onClose: vi.fn(),
         onOpenAllTransactions: vi.fn(),
       }),
@@ -319,5 +327,204 @@ describe('TrackingTxModal actions', () => {
 
   it('does not offer them before the tracker has read the nonce', () => {
     expect(footerProps(render({ pending: true })).onSpeedUp).toBeUndefined();
+  });
+
+  it('closes both activeTx and followedTx when a speed-up leaves followedTx open', () => {
+    const NEW = '0xnew';
+    const onClose = vi.fn();
+    const oldTx = {
+      ...base,
+      txKey: OLD,
+      pending: false,
+      status: TransactionStatus.Replaced,
+      replacedTxHash: NEW,
+      replacedReason: 'repriced',
+      isTrackedModalOpen: true,
+    };
+    const newTx = { ...base, txKey: NEW, pending: true, isTrackedModalOpen: false };
+    const tree = TrackingTxModal({
+      adapter,
+      initialTx,
+      connectedWalletAddress: WALLET,
+      transactionsPool: { [OLD]: oldTx, [NEW]: newTx } as never,
+      executeTxAction: vi.fn(),
+      onClose,
+      onOpenAllTransactions: vi.fn(),
+    });
+
+    const dialog = findElement(tree, (props) => typeof props.onOpenChange === 'function');
+    expect(dialog?.props).toMatchObject({ open: true });
+
+    (dialog?.props as { onOpenChange: (open: boolean) => void }).onOpenChange(false);
+
+    expect(onClose).toHaveBeenCalledWith(NEW);
+    expect(onClose).toHaveBeenCalledWith(OLD);
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('calls onClose once when followedTx is already closed or matches activeTx', () => {
+    const NEW = '0xnew';
+    const onClose = vi.fn();
+    const oldTx = {
+      ...base,
+      txKey: OLD,
+      pending: false,
+      status: TransactionStatus.Replaced,
+      replacedTxHash: NEW,
+      replacedReason: 'repriced',
+      isTrackedModalOpen: false,
+    };
+    const newTx = { ...base, txKey: NEW, pending: true, isTrackedModalOpen: true };
+    const tree = TrackingTxModal({
+      adapter,
+      initialTx,
+      connectedWalletAddress: WALLET,
+      transactionsPool: { [OLD]: oldTx, [NEW]: newTx } as never,
+      executeTxAction: vi.fn(),
+      onClose,
+      onOpenAllTransactions: vi.fn(),
+    });
+
+    const dialog = findElement(tree, (props) => typeof props.onOpenChange === 'function');
+    (dialog?.props as { onOpenChange: (open: boolean) => void }).onOpenChange(false);
+
+    expect(onClose).toHaveBeenCalledWith(NEW);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves withTrackedModal from initialTx when retrying a failed pooled transaction', () => {
+    const retryTxAction = vi.fn();
+    const retryAdapter = { ...adapter, retryTxAction } as unknown as TxAdapter<EvmTransaction>;
+    const failedTx = { ...base, pending: false, status: TransactionStatus.Failed, isError: true };
+    const tree = TrackingTxModal({
+      adapter: retryAdapter,
+      initialTx: { ...initialTx, withTrackedModal: true },
+      connectedWalletAddress: WALLET,
+      transactionsPool: { [OLD]: failedTx } as never,
+      executeTxAction: vi.fn(),
+      onClose: vi.fn(),
+      onOpenAllTransactions: vi.fn(),
+    });
+
+    const onRetry = findRetryHandler(tree);
+    expect(onRetry).toBeDefined();
+    onRetry!();
+
+    expect(retryTxAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tx: expect.objectContaining({ withTrackedModal: true }),
+      }),
+    );
+  });
+
+  it('forwards onSuccess, onError, onReplaced, and beforeTxProcess callbacks on retry', async () => {
+    const onSuccess = vi.fn();
+    const onError = vi.fn();
+    const onReplaced = vi.fn();
+    const beforeTxProcess = vi.fn();
+    const executeTxAction = vi.fn().mockResolvedValue(undefined);
+    const retryTxAction = vi.fn(async ({ tx, executeTxAction: exec }) => {
+      await exec?.({ actionFunction: tx.actionFunction, params: tx });
+    });
+    const retryAdapter = { ...adapter, retryTxAction } as unknown as TxAdapter<EvmTransaction>;
+    const failedTx = { ...base, pending: false, status: TransactionStatus.Failed, isError: true };
+
+    const tree = TrackingTxModal({
+      adapter: retryAdapter,
+      initialTx: {
+        ...initialTx,
+        onSuccess,
+        onError,
+        onReplaced,
+        beforeTxProcess,
+      } as unknown as InitialTransaction,
+      connectedWalletAddress: WALLET,
+      transactionsPool: { [OLD]: failedTx } as never,
+      executeTxAction,
+      onClose: vi.fn(),
+      onOpenAllTransactions: vi.fn(),
+    });
+
+    const onRetry = findRetryHandler(tree);
+    expect(onRetry).toBeDefined();
+    onRetry!();
+
+    await vi.waitFor(() =>
+      expect(executeTxAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          onSuccess,
+          onError,
+          onReplaced,
+          beforeTxProcess,
+        }),
+      ),
+    );
+  });
+
+  it('does not attach a duplicate onClick on the DialogClose header button', () => {
+    const onClose = vi.fn();
+    const tree = TrackingTxModal({
+      adapter,
+      initialTx,
+      connectedWalletAddress: WALLET,
+      transactionsPool: { [OLD]: { ...base, pending: true } } as never,
+      executeTxAction: vi.fn(),
+      onClose,
+      onOpenAllTransactions: vi.fn(),
+    });
+
+    const headerEl = findElement(tree, (props) => 'title' in props && 'classNames' in props);
+    expect(headerEl).toBeDefined();
+    const renderedHeader = (headerEl!.type as (props: Record<string, unknown>) => ReactNode)(
+      headerEl!.props as Record<string, unknown>,
+    );
+    const closeBtn = findElement(renderedHeader, (props) => props['aria-label'] === defaultLabels.actions.close);
+    expect(closeBtn).toBeDefined();
+    expect(closeBtn!.props).toMatchObject({ type: 'button' });
+    expect((closeBtn!.props as Record<string, unknown>).onClick).toBeUndefined();
+  });
+
+  it('passes a close handler to retryTxAction that closes both activeTx and an open followedTx', () => {
+    const NEW = '0xnew';
+    const onClose = vi.fn();
+    const retryTxAction = vi.fn(({ onClose: closeFromRetry }) => {
+      closeFromRetry(NEW);
+    });
+    const retryAdapter = { ...adapter, retryTxAction } as unknown as TxAdapter<EvmTransaction>;
+    const oldTx = {
+      ...base,
+      txKey: OLD,
+      pending: false,
+      status: TransactionStatus.Replaced,
+      replacedTxHash: NEW,
+      replacedReason: 'repriced',
+      isTrackedModalOpen: true,
+    };
+    const failedNewTx = {
+      ...base,
+      txKey: NEW,
+      pending: false,
+      status: TransactionStatus.Failed,
+      isError: true,
+      isTrackedModalOpen: true,
+    };
+
+    const tree = TrackingTxModal({
+      adapter: retryAdapter,
+      initialTx,
+      connectedWalletAddress: WALLET,
+      transactionsPool: { [OLD]: oldTx, [NEW]: failedNewTx } as never,
+      executeTxAction: vi.fn(),
+      onClose,
+      onOpenAllTransactions: vi.fn(),
+    });
+
+    const onRetry = findRetryHandler(tree);
+    expect(onRetry).toBeDefined();
+    onRetry!();
+
+    expect(onClose).toHaveBeenCalledWith(NEW);
+    expect(onClose).toHaveBeenCalledWith(OLD);
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 });

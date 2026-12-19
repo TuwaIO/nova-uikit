@@ -276,10 +276,31 @@ describe('isUserRejection', () => {
   it.each([
     [Object.assign(new Error('x'), { name: 'UserRejectedRequestError' }), true],
     [new Error('User rejected the request.'), true],
+    [{ code: 4001 }, true],
+    [{ code: '4001' }, true],
+    [new Error('outer', { cause: { code: 4001 } }), true],
+    [Object.assign(new Error('x'), { code: 'ACTION_REJECTED' }), true],
+    [{ code: 5000, message: 'WalletConnect error' }, true],
+    [new Error('Request was rejected'), true],
+    [{ code: 27013, message: 'Ledger rejected' }, true],
+    [new Error('Transaction was rejected'), true],
+    [new Error('Approval Denied'), true],
+    [new Error('User declined the request'), true],
+    [new Error('User cancelled'), true],
+    [new Error('User canceled'), true],
+    [{ message: 'generic', shortMessage: 'User rejected the request.' }, true],
+    [new Error('outer', { cause: new Error('mid', { cause: { code: 4001 } }) }), true],
     [new Error('replacement transaction underpriced'), false],
+    [new Error('The wallet refused the chain'), false],
     ['not an error', false],
   ])('%s', (error, expected) => {
     expect(isUserRejection(error)).toBe(expected);
+  });
+
+  it('guards against circular cause chains', () => {
+    const cyclic: Record<string, unknown> = { message: 'RPC timeout' };
+    cyclic.cause = cyclic;
+    expect(isUserRejection(cyclic)).toBe(false);
   });
 });
 
@@ -581,5 +602,24 @@ describe('stopTrackingDueIn', () => {
 
   it('is never due for a record without a time of sending', () => {
     expect(stopTrackingDueIn(tx(undefined), 1000) <= 0).toBe(false);
+  });
+});
+
+describe('toastStepFor serialization safety', () => {
+  it('handles BigInt and circular references in transaction records without throwing', () => {
+    const prevPayload: Record<string, unknown> = { value: 100n };
+    prevPayload.self = prevPayload;
+    const nextPayload: Record<string, unknown> = { value: 200n };
+    nextPayload.self = nextPayload;
+    const prev = tx({ txKey: OLD, pending: true, payload: prevPayload } as never);
+    const next = tx({ txKey: OLD, pending: true, payload: nextPayload } as never);
+
+    expect(() => toastStepFor(next, prev, pool(next), () => true)).not.toThrow();
+    expect(toastStepFor(next, prev, pool(next), () => true)).toEqual({ kind: 'show', toastId: OLD });
+
+    const samePayload: Record<string, unknown> = { value: 100n };
+    samePayload.self = samePayload;
+    const sameNext = tx({ txKey: OLD, pending: true, payload: samePayload } as never);
+    expect(toastStepFor(sameNext, prev, pool(sameNext), () => true)).toEqual({ kind: 'skip' });
   });
 });

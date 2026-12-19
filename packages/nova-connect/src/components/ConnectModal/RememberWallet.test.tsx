@@ -207,4 +207,26 @@ describe('RememberWallet', () => {
   it('can be hidden', () => {
     expect(render(RememberWallet, { customization: { hidden: true } })).toBeNull();
   });
+
+  it('positions the label around the sr-only checkbox so keyboard focus does not scroll-jump', () => {
+    const nodes = renderNodes();
+    const label = nodes.find((n) => n.type === 'label')!;
+    expect(String(label.props?.className)).toContain('novacon:relative');
+  });
+
+  it('keeps the tooltip hoverable without pointer-events-none when moving the pointer from the button onto the tooltip', () => {
+    infoButton(renderNodes()).onPointerEnter({ pointerType: 'mouse' });
+    const openTooltip = tooltip(renderNodes())!;
+    expect(openTooltip).toBeDefined();
+    expect(String(openTooltip.props?.className)).not.toContain('pointer-events-none');
+
+    // Pointer enters the tooltip and leaves the info button -> tooltip stays open (WCAG 1.4.13)
+    (openTooltip.props?.onPointerEnter as Handler)({ pointerType: 'mouse' });
+    infoButton(renderNodes()).onPointerLeave({ pointerType: 'mouse' });
+    expect(tooltip(renderNodes())).toBeDefined();
+
+    // Pointer leaves the tooltip -> tooltip closes
+    (tooltip(renderNodes())!.props?.onPointerLeave as Handler)({ pointerType: 'mouse' });
+    expect(tooltip(renderNodes())).toBeUndefined();
+  });
 });

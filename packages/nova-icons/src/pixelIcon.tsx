@@ -161,10 +161,12 @@ export function createPixelIcon(name: string, art: readonly string[]): NovaIcon 
       focusable="false"
       data-slot="icon"
       data-motion={motion}
-      {...(title ? { role: 'img', 'aria-labelledby': titleId } : { 'aria-hidden': true })}
+      // Only link aria-labelledby when titleId is supplied so SVG keeps no undefined attribute;
+      // assistive tech reads the child <title> directly under role="img".
+      {...(title ? { role: 'img', ...(titleId ? { 'aria-labelledby': titleId } : {}) } : { 'aria-hidden': true })}
       {...props}
     >
-      {title ? <title id={titleId}>{title}</title> : null}
+      {title ? <title {...(titleId ? { id: titleId } : {})}>{title}</title> : null}
       {drawing(motion)}
     </svg>
   );

@@ -18,9 +18,11 @@ vi.mock('@tuwaio/orbit-core', async (importOriginal) => ({
   detectSafeApp,
 }));
 
+let withImpersonatedFlag = false;
+
 vi.mock('../../hooks', () => ({
   useNovaConnectLabels: () => defaultLabels,
-  useNovaConnect: () => ({ withImpersonated: false }),
+  useNovaConnect: () => ({ withImpersonated: withImpersonatedFlag }),
 }));
 
 let getSafeConnectorChainId: () => Promise<number | undefined>;
@@ -115,5 +117,44 @@ describe('ConnectorsSelections', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(renderInstalled()).toEqual(['Rabby Wallet']);
+  });
+
+  it('passes the impersonated connector adapters (including Solana) and read-only subtitle to the impersonate card', () => {
+    withImpersonatedFlag = true;
+    try {
+      const solanaImpersonated = [
+        { name: 'Impersonated Connector', adapters: [OrbitAdapter.EVM, OrbitAdapter.SOLANA], connectors: [] },
+      ] as unknown as ConnectorsSelectionsProps['connectors'];
+
+      const element = render(
+        (ConnectorsSelections as unknown as { type: { render: (p: ConnectorsSelectionsProps) => unknown } }).type
+          .render,
+        {
+          selectedAdapter: undefined,
+          connectors: solanaImpersonated,
+          onClick: vi.fn(),
+          setIsConnected: vi.fn(),
+          setIsOpen: vi.fn(),
+          setContentType: vi.fn(),
+        },
+      ) as { props: { children: unknown } };
+
+      const findCard = (node: unknown): { props: Record<string, unknown> } | undefined => {
+        if (!node || typeof node !== 'object') return undefined;
+        if (Array.isArray(node)) return node.map(findCard).find(Boolean);
+        const el = node as { props?: Record<string, unknown> };
+        if (el.props?.title === defaultLabels.impersonate && 'subtitle' in el.props) {
+          return el as { props: Record<string, unknown> };
+        }
+        return findCard(el.props?.children);
+      };
+
+      const card = findCard(element);
+      expect(card).toBeDefined();
+      expect(card?.props.subtitle).toBe(defaultLabels.readOnlyMode);
+      expect(card?.props.adapters).toEqual([OrbitAdapter.EVM, OrbitAdapter.SOLANA]);
+    } finally {
+      withImpersonatedFlag = false;
+    }
   });
 });

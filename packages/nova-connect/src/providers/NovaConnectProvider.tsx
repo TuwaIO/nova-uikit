@@ -5,7 +5,7 @@
 import { NovaIconsProvider, NovaSoundsProvider } from '@tuwaio/nova-core';
 import { deepMerge } from '@tuwaio/nova-core/utils';
 import { OrbitAdapter, TuwaErrorState } from '@tuwaio/orbit-core';
-import { BaseConnector } from '@tuwaio/satellite-core';
+import type { BaseConnector } from '@tuwaio/satellite-core';
 import { ComponentType, ReactNode, useCallback, useMemo, useState } from 'react';
 
 import { ConnectedModal, ConnectedModalCustomization } from '../components/ConnectedModal/ConnectedModal';

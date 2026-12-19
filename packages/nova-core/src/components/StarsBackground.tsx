@@ -42,49 +42,6 @@ const PIXEL_STARS = {
 
 const STAR_COLOR = 'color-mix(in srgb, var(--tuwa-text-primary) 70%, transparent)';
 
-const STYLES = `
-  @keyframes tuwa-stars-pulse {
-    0%, 100% { opacity: 0.2; transform: scale(0.9); }
-    50% { opacity: 0.8; transform: scale(1.2); }
-  }
-  @keyframes tuwa-stars-twinkle {
-    0%, 100% { opacity: 0.25; transform: scale(0.6); }
-    50% { opacity: 0.95; transform: scale(1); }
-  }
-  @keyframes tuwa-stars-supernova {
-    0% { opacity: 0.5; transform: scale(0.8); fill: ${STAR_COLOR}; }
-    20% { opacity: 1; transform: scale(1.6); fill: var(--tuwa-button-gradient-from); }
-    100% { opacity: 0; transform: scale(0.8); fill: var(--tuwa-button-gradient-to); }
-  }
-  /* The pixel stars step through four brightnesses instead of fading */
-  @keyframes tuwa-stars-px {
-    0%, 100% { opacity: 0.2; }
-    25%, 75% { opacity: 0.5; }
-    50% { opacity: 0.95; }
-  }
-  @keyframes tuwa-stars-px-heart {
-    0%, 60%, 100% { fill: ${STAR_COLOR}; }
-    70%, 90% { fill: var(--tuwa-text-accent); }
-  }
-  /* In place: the default box is the whole SVG, and a star scaled from its center would fly across the panel */
-  .tuwa-star-dot, .tuwa-star-sparkle, .tuwa-star-nova {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation-iteration-count: infinite;
-  }
-  .tuwa-star-dot { animation-name: tuwa-stars-pulse; animation-timing-function: ease-in-out; }
-  .tuwa-star-sparkle { animation-name: tuwa-stars-twinkle; animation-timing-function: ease-in-out; }
-  .tuwa-star-nova { animation-name: tuwa-stars-supernova; animation-timing-function: ease-out; }
-  .tuwa-star-px { animation-name: tuwa-stars-px; animation-timing-function: step-end; animation-iteration-count: infinite; }
-  /* The heart of a large pixel star lights up in the accent, on the timing of its star */
-  .tuwa-star-px-heart { animation-name: tuwa-stars-px-heart; animation-timing-function: step-end; animation-iteration-count: infinite; animation-duration: inherit; animation-delay: inherit; }
-  @media (prefers-reduced-motion: reduce) {
-    .tuwa-star-dot, .tuwa-star-sparkle, .tuwa-star-nova, .tuwa-star-px, .tuwa-star-px-heart {
-      animation: none;
-    }
-  }
-`;
-
 /**
  * An animated background of twinkling stars. It fills its positioned parent (`absolute`, `inset-0`); the stars are placed at
  * random inside it after mount, so nothing is rendered on the server. Two looks: `classic`, small round stars with four-pointed
@@ -145,19 +102,19 @@ export function StarsBackground({ starsCount, look }: { starsCount?: number; loo
   });
 
   return (
+    // Purely decorative backdrop; keyframes live in nova-core's stylesheet so strict CSP without 'unsafe-inline' works.
     <div
       ref={ref}
+      aria-hidden="true"
       className="novacore:absolute novacore:inset-0 novacore:z-1 novacore:h-full novacore:w-full novacore:overflow-hidden"
     >
       <svg
         width="100%"
         height="100%"
         xmlns="http://www.w3.org/2000/svg"
+        focusable="false"
         shapeRendering={isPixel ? 'crispEdges' : undefined}
       >
-        <defs>
-          <style>{STYLES}</style>
-        </defs>
         {box &&
           stars.map((star, index) => {
             if (isPixel) {

@@ -1,0 +1,37 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Packages/nova-core/Functions/safeHttpUrl" />
+
+# safeHttpUrl()
+
+> **safeHttpUrl**(`url`, `options?`): `string` \| `undefined`
+
+Defined in: utils/safeHttpUrl.ts:35
+
+Validates that a URL string uses an explicit `http:` or `https:` scheme.
+
+Rejects empty, malformed, relative, protocol-relative, and non-HTTP(S) URLs
+(such as `javascript:`, `data:`, `blob:`, `vbscript:`, and `file:`) so
+links and `window.open` calls cannot trigger unsafe navigation. When
+`options.allowRelativePath` is `true`, safe single-slash root-relative paths
+(such as `/terms`) are also accepted.
+
+## Parameters
+
+### url
+
+`string` \| `null` \| `undefined`
+
+Candidate URL string to validate.
+
+### options?
+
+[`SafeHttpUrlOptions`](?path=/docs/packages-nova-core-interfaces-safehttpurloptions--docs)
+
+Optional validation settings.
+
+## Returns
+
+`string` \| `undefined`
+
+The validated URL string (canonicalized for `http:`/`https:`, trimmed for allowed relative paths), or `undefined` otherwise.

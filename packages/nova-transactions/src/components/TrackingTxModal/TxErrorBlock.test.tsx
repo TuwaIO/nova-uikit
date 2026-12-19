@@ -39,4 +39,11 @@ describe('TxErrorBlock', () => {
   it('names its copy button as the copy of the error', () => {
     expect(buttonName(TxErrorBlock({ error: 'execution reverted' }))).toBe('Copy error');
   });
+
+  it('does not throw when error.raw contains BigInt, circular refs, or is undefined', () => {
+    const circular: Record<string, unknown> = { gas: 21000n };
+    circular.self = circular;
+    expect(() => TxErrorBlock({ error: { message: 'Failed', raw: circular } as never })).not.toThrow();
+    expect(() => TxErrorBlock({ error: { message: 'Failed', raw: undefined } as never })).not.toThrow();
+  });
 });

@@ -9,6 +9,9 @@
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -19,6 +22,16 @@
       "types": "./dist/utils.d.ts",
       "import": "./dist/utils.js",
       "require": "./dist/utils.cjs"
+    },
+    "./cn": {
+      "types": "./dist/cn.d.ts",
+      "import": "./dist/cn.js",
+      "require": "./dist/cn.cjs"
+    },
+    "./formatLabel": {
+      "types": "./dist/formatLabel.d.ts",
+      "import": "./dist/formatLabel.js",
+      "require": "./dist/formatLabel.cjs"
     },
     "./heroicons": {
       "types": "./dist/heroicons.d.ts",
