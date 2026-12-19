@@ -123,9 +123,16 @@ export function TxActionButton<T extends Transaction>({
   const seenTrackedTxKey = useRef<string | undefined>(undefined);
   const latestWallet = useRef(walletAddress);
   const latestPool = useRef(transactionsPool);
+  // Synchronous re-entry guard blocks rapid double-clicks before React commits disabled/loading state.
+  const isRunningRef = useRef(false);
+  // Monotonic run epoch invalidates in-flight clicks across wallet switches (including A -> B -> A).
+  const clickRunRef = useRef(0);
 
   useEffect(() => {
     latestWallet.current = walletAddress;
+    clickRunRef.current += 1;
+    isRunningRef.current = false;
+    seenTrackedTxKey.current = undefined;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setStatus('idle');
     setTrackedTxKey(undefined);
@@ -171,12 +178,16 @@ export function TxActionButton<T extends Transaction>({
   }, [status, resetTimeout]);
 
   const handleClick = async () => {
+    if (isRunningRef.current || status !== 'idle' || props.disabled) return;
+    isRunningRef.current = true;
+    const runId = ++clickRunRef.current;
     const walletAtClick = walletAddress;
     const keyBefore = getLastTxKey();
     const clickedAt = Math.floor(Date.now() / 1000);
     setStatus('loading');
     try {
       await action();
+      if (clickRunRef.current !== runId) return;
       const keyAfter = getLastTxKey();
       const sentAt = keyAfter ? latestPool.current[keyAfter]?.localTimestamp : undefined;
       const next = afterTrackedAction({
@@ -189,7 +200,7 @@ export function TxActionButton<T extends Transaction>({
       if (next === 'track') setTrackedTxKey(keyAfter);
       else if (next === 'idle') setStatus('idle');
     } catch (error) {
-      if (walletAtClick !== latestWallet.current) return;
+      if (clickRunRef.current !== runId || walletAtClick !== latestWallet.current) return;
       // A person who pressed reject in the wallet needs neither a red toast nor a Failed button
       if (isUserRejection(error)) {
         setStatus('idle');
@@ -197,6 +208,10 @@ export function TxActionButton<T extends Transaction>({
       }
       showPreSubmitErrorToast(error);
       setStatus('failed');
+    } finally {
+      if (clickRunRef.current === runId) {
+        isRunningRef.current = false;
+      }
     }
   };
 
@@ -250,7 +265,9 @@ export function TxActionButton<T extends Transaction>({
     'novatx:flex novatx:cursor-pointer novatx:items-center novatx:justify-center novatx:gap-1.5 novatx:rounded-[var(--tuwa-rounded-corners)] novatx:px-3 novatx:py-1.5 novatx:min-h-[42px] novatx:text-sm novatx:font-mono novatx:font-medium novatx:transition-all novatx:duration-200 novatx:disabled:cursor-not-allowed novatx:disabled:opacity-70';
 
   return (
+    // Default type="button" prevents accidental parent <form> submission while letting callers override via props.type.
     <button
+      type="button"
       {...props}
       disabled={status !== 'idle' || props.disabled}
       onClick={handleClick}
