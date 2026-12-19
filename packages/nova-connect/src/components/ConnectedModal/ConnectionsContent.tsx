@@ -47,6 +47,7 @@ import { SatelliteStoreContext, useSatelliteConnectStore } from '../../satellite
 import { getConnectChainId } from '../../utils/getConnectedChainId';
 import { setImpersonatedAddressForAdapter } from '../../utils/impersonated';
 import { isConnectedAfterAttempt } from '../../utils/isConnectedAfterAttempt';
+import { isUserRejection } from '../../utils/isUserRejection';
 import { WalletIcon } from '../WalletIcon';
 import { connectorDisplayName, isImpersonatedConnector } from './connectorName';
 
@@ -987,6 +988,7 @@ const DefaultActiveConnectorRow = forwardRef<HTMLDivElement, ConnectorRowProps>(
               )}
             >
               <button
+                type="button"
                 onClick={handleCopy}
                 className={cn(
                   'novacon:flex novacon:cursor-pointer novacon:items-center novacon:gap-1 novacon:font-mono novacon:text-[10px] novacon:font-bold novacon:uppercase novacon:tracking-[0.12em] novacon:text-[var(--tuwa-text-secondary)] novacon:transition-colors novacon:hover:text-[var(--tuwa-text-primary)]',
@@ -999,6 +1001,7 @@ const DefaultActiveConnectorRow = forwardRef<HTMLDivElement, ConnectorRowProps>(
               </button>
               {safeExplorerLink && (
                 <button
+                  type="button"
                   onClick={handleExplorer}
                   className={cn(
                     'novacon:flex novacon:cursor-pointer novacon:items-center novacon:gap-1 novacon:font-mono novacon:text-[10px] novacon:font-bold novacon:uppercase novacon:tracking-[0.12em] novacon:text-[var(--tuwa-text-secondary)] novacon:transition-colors novacon:hover:text-[var(--tuwa-text-primary)]',
@@ -1015,6 +1018,7 @@ const DefaultActiveConnectorRow = forwardRef<HTMLDivElement, ConnectorRowProps>(
         </div>
 
         <button
+          type="button"
           onClick={onDisconnect}
           className={cn(
             'novacon:mt-4 novacon:ml-auto novacon:cursor-pointer novacon:rounded-[var(--tuwa-rounded-corners)] novacon:border novacon:border-[var(--tuwa-border-strong)] novacon:px-3 novacon:py-1.5 novacon:font-mono novacon:text-xs novacon:font-bold novacon:uppercase novacon:tracking-[0.12em] novacon:text-[var(--tuwa-text-primary)] novacon:transition-colors novacon:hover:bg-[var(--tuwa-bg-muted)] novacon:hover:text-[var(--tuwa-error-text)]',
@@ -1164,6 +1168,7 @@ const DefaultRecentlyConnectedRow = forwardRef<HTMLDivElement, RecentlyConnected
         <div className={cn('novacon:flex novacon:items-center novacon:gap-2', classNames?.actionsContainer)}>
           {onConnect && (
             <button
+              type="button"
               onClick={onConnect}
               disabled={isConnecting}
               className={cn(
@@ -1185,6 +1190,7 @@ const DefaultRecentlyConnectedRow = forwardRef<HTMLDivElement, RecentlyConnected
             </button>
           )}
           <button
+            type="button"
             onClick={onRemove}
             disabled={isConnecting}
             className={cn(
@@ -1252,6 +1258,29 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
 
   // ARIA live region for announcements
   const [announcement, setAnnouncement] = useState<string>('');
+  // Single tracked timer so consecutive announcements replace the prior timeout and unmount clears it cleanly.
+  const announcementTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const announce = useCallback((message: string) => {
+    if (announcementTimerRef.current) {
+      clearTimeout(announcementTimerRef.current);
+    }
+    setAnnouncement(message);
+    announcementTimerRef.current = setTimeout(() => {
+      announcementTimerRef.current = null;
+      setAnnouncement('');
+    }, 3000);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (announcementTimerRef.current) {
+        clearTimeout(announcementTimerRef.current);
+        announcementTimerRef.current = null;
+      }
+    },
+    [],
+  );
+
   // A recent wallet that could not connect: `connect` does not reject, and while a wallet is connected no toast tells it
   const [connectFailed, setConnectFailed] = useState<boolean>(false);
 
@@ -1352,8 +1381,7 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
         const announcement =
           customization?.labels?.switchAnnouncement?.(walletName) ??
           formatLabel(labels.switchedToWallet, { name: walletName });
-        setAnnouncement(announcement);
-        setTimeout(() => setAnnouncement(''), 3000);
+        announce(announcement);
 
         // Custom after switch handler
         if (customization?.handlers?.onAfterSwitch) {
@@ -1366,7 +1394,7 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
         }
       }
     },
-    [switchConnection, customization, labels, connectorName],
+    [switchConnection, customization, labels, connectorName, announce],
   );
 
   /**
@@ -1384,15 +1412,15 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
           if (!shouldProceed) return;
         }
 
-        disconnect(connectorType);
+        // Await disconnect completion before announcing or invoking onAfterDisconnect so failures route to catch.
+        await disconnect(connectorType);
 
         // Announce to screen readers
         const walletName = connectorName(connectorType);
         const announcement =
           customization?.labels?.disconnectAnnouncement?.(walletName) ??
           formatLabel(labels.disconnectedWallet, { name: walletName });
-        setAnnouncement(announcement);
-        setTimeout(() => setAnnouncement(''), 3000);
+        announce(announcement);
 
         // Custom after disconnect handler
         if (customization?.handlers?.onAfterDisconnect) {
@@ -1405,7 +1433,7 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
         }
       }
     },
-    [disconnect, customization, labels, connectorName],
+    [disconnect, customization, labels, connectorName, announce],
   );
 
   /**
@@ -1438,9 +1466,10 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
 
         const state = store?.getState();
         if (state?.connectionError) {
+          // User declining the wallet prompt is not an error condition; stay quiet and skip onConnectError.
+          if (isUserRejection(state.connectionError)) return;
           setConnectFailed(true);
-          setAnnouncement(labels.connectionError);
-          setTimeout(() => setAnnouncement(''), 3000);
+          announce(labels.connectionError);
           customization?.handlers?.onConnectError?.(connectorType, new Error(state.connectionError.message));
           return;
         }
@@ -1451,14 +1480,14 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
         const announcement =
           customization?.labels?.connectAnnouncement?.(walletName) ??
           formatLabel(labels.connectedWallet, { name: walletName });
-        setAnnouncement(announcement);
-        setTimeout(() => setAnnouncement(''), 3000);
+        announce(announcement);
 
         // Custom after connect handler
         if (customization?.handlers?.onAfterConnect) {
           customization.handlers.onAfterConnect(connectorType);
         }
       } catch (error) {
+        if (isUserRejection(error)) return;
         console.error('Failed to reconnect:', error);
         if (customization?.handlers?.onConnectError) {
           customization.handlers.onConnectError(connectorType, error as Error);
@@ -1467,7 +1496,7 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
         setConnectingRecent(null);
       }
     },
-    [connect, store, customization, labels, appChains, solanaRPCUrls, connectorName],
+    [connect, store, customization, labels, appChains, solanaRPCUrls, connectorName, announce],
   );
 
   /**
