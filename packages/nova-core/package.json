@@ -20,6 +20,16 @@
       "import": "./dist/utils.js",
       "require": "./dist/utils.cjs"
     },
+    "./cn": {
+      "types": "./dist/cn.d.ts",
+      "import": "./dist/cn.js",
+      "require": "./dist/cn.cjs"
+    },
+    "./formatLabel": {
+      "types": "./dist/formatLabel.d.ts",
+      "import": "./dist/formatLabel.js",
+      "require": "./dist/formatLabel.cjs"
+    },
     "./heroicons": {
       "types": "./dist/heroicons.d.ts",
       "import": "./dist/heroicons.js",

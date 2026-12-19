@@ -55,12 +55,29 @@ async function markClientEntry() {
     };
     await visit(entry);
   }
+
+  // Standalone `./cn` and `./formatLabel` subpaths must stay free of heavy web3 metadata, orbit-core, icons, and React.
+  for (const entry of ['cn.js', 'cn.cjs', 'formatLabel.js', 'formatLabel.cjs']) {
+    const seen = new Set<string>();
+    const visit = async (file: string) => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      const code = await readFile(`dist/${file}`, 'utf8');
+      if (/web3-icons|@web3icons\/|@tuwaio\/orbit-core|from\s*["']react["']|require\(["']react["']\)/.test(code)) {
+        throw new Error(`dist/${file}, loaded by dist/${entry}, pulls heavy web3, orbit-core, or React dependencies`);
+      }
+      for (const [, chunk] of code.matchAll(/["']\.\/(chunk-[\w-]+\.c?js)["']/g)) await visit(chunk);
+    };
+    await visit(entry);
+  }
 }
 
 const publicEntries = {
   index: './src/index.ts',
   'web3-icons': './src/web3-icons.ts',
   utils: './src/utils/index.ts',
+  cn: './src/utils/cn.ts',
+  formatLabel: './src/utils/formatLabel.ts',
   heroicons: './src/heroicons.ts',
 };
 

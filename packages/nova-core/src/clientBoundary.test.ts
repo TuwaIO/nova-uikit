@@ -94,4 +94,25 @@ describe('utils entry', () => {
     ).toEqual([]);
     expect([...packages].filter((name) => name.startsWith('@web3icons/react') || name === 'react')).toEqual([]);
   });
+
+  it('publishes standalone @tuwaio/nova-core/cn and @tuwaio/nova-core/formatLabel without heavy deps', () => {
+    const { exports } = JSON.parse(readFileSync(path.join(src, '..', 'package.json'), 'utf8'));
+
+    expect(exports['./cn']).toEqual({
+      types: './dist/cn.d.ts',
+      import: './dist/cn.js',
+      require: './dist/cn.cjs',
+    });
+    expect(exports['./formatLabel']).toEqual({
+      types: './dist/formatLabel.d.ts',
+      import: './dist/formatLabel.js',
+      require: './dist/formatLabel.cjs',
+    });
+
+    const cnReach = reach(path.join(src, 'utils', 'cn.ts'));
+    expect([...cnReach.packages].sort()).toEqual(['clsx', 'tailwind-merge']);
+
+    const formatLabelReach = reach(path.join(src, 'utils', 'formatLabel.ts'));
+    expect([...formatLabelReach.packages]).toEqual([]);
+  });
 });
