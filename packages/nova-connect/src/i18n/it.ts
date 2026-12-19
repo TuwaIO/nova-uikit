@@ -165,7 +165,8 @@ export const italianLabels: NovaConnectLabels = {
   carouselInstructions:
     "Usa i tasti freccia per cambiare slide, Spazio o Invio per mettere in pausa o riprendere la riproduzione automatica, Home e Fine per andare alla prima e all'ultima slide. Sui dispositivi touch scorri a sinistra o a destra.",
   networkIcon: 'Rete {name}',
-  backToPreviousStep: 'Torna al passaggio precedente',
+  // Include the visible "Indietro" label in the accessible name (WCAG 2.5.3 Label in Name).
+  backToPreviousStep: 'Indietro al passaggio precedente',
   opensWalletSelectionPage: 'Apre una pagina esterna per scegliere il wallet',
   opensDocumentation: 'Apre la documentazione esterna',
   connectsImpersonatedWallet: "Collega l'indirizzo di wallet impersonato",

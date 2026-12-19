@@ -71,4 +71,12 @@ describe('nova-connect i18n labels', () => {
     expect(ukrainianLabels.solanaImpersonateReadOnlyNotice).not.toMatch(disallowedUkrainianPattern);
     expect(ukrainianLabels.solanaAddressPlaceholder).not.toMatch(disallowedUkrainianPattern);
   });
+
+  // WCAG 2.5.3 Label in Name: the visible text of the Back button must appear in its aria-label in every locale
+  it.each([['English', defaultLabels] as [string, NovaConnectLabels], ...translations])(
+    '%s includes the visible back label inside backToPreviousStep',
+    (_, labels) => {
+      expect(labels.backToPreviousStep.toLowerCase()).toContain(labels.back.toLowerCase());
+    },
+  );
 });
