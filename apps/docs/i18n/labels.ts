@@ -6,6 +6,7 @@
  */
 
 import type { StorybookLocale } from './locale';
+import type { ThemeStateLabels } from './theme';
 
 /** A language in the language tool of the toolbar. */
 export interface LocaleOption {
@@ -31,10 +32,8 @@ export type FooterPolicySlug = 'terms' | 'privacy' | 'cookie' | 'security' | 'dp
 export interface StorybookLabels {
   /** Accessible name of the language tool. */
   selectLanguage: string;
-  /** Accessible name of the theme tool while the light theme is on. */
-  switchToDark: string;
-  /** Accessible name of the theme tool while the dark theme is on. */
-  switchToLight: string;
+  /** Accessible names and tooltips for the four states of the theme switch (system dark/light, manual dark/light). */
+  themeState: ThemeStateLabels;
   /**
    * The note above a docs page that has no translation: the package pages, the API reference and the component pages,
    * whose texts come from the source code.
@@ -61,8 +60,12 @@ export interface StorybookLabels {
 
 const en: StorybookLabels = {
   selectLanguage: 'Select language',
-  switchToDark: 'Switch to dark theme',
-  switchToLight: 'Switch to light theme',
+  themeState: {
+    systemDark: 'Theme: follows system (dark)',
+    systemLight: 'Theme: follows system (light)',
+    dark: 'Theme: dark',
+    light: 'Theme: light',
+  },
   englishOnly:
     'This page is in English only: package READMEs, the API reference and the component descriptions are generated from the source code and are not translated.',
   footer: {
@@ -85,8 +88,12 @@ const en: StorybookLabels = {
 
 const uk: StorybookLabels = {
   selectLanguage: 'Оберіть мову',
-  switchToDark: 'Увімкнути темну тему',
-  switchToLight: 'Увімкнути світлу тему',
+  themeState: {
+    systemDark: 'Тема: підхоплюється з системи (зараз темна)',
+    systemLight: 'Тема: підхоплюється з системи (зараз світла)',
+    dark: 'Тема: темна',
+    light: 'Тема: світла',
+  },
   englishOnly:
     'Ця сторінка доступна лише англійською: README пакетів, довідник API та описи компонентів генеруються з вихідного коду й не перекладаються.',
   footer: {
@@ -109,8 +116,12 @@ const uk: StorybookLabels = {
 
 const zhCN: StorybookLabels = {
   selectLanguage: '选择语言',
-  switchToDark: '切换到深色主题',
-  switchToLight: '切换到浅色主题',
+  themeState: {
+    systemDark: '主题：跟随系统设置（深色）',
+    systemLight: '主题：跟随系统设置（浅色）',
+    dark: '主题：深色',
+    light: '主题：浅色',
+  },
   englishOnly: '本页仅提供英文版：软件包 README、API 参考与组件说明均由源代码生成，不提供翻译。',
   footer: {
     linksAriaLabel: 'TUWA 官方链接',

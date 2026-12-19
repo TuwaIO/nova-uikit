@@ -12,25 +12,67 @@ import { storybookLabels } from '../i18n/labels';
 import { DEFAULT_LOCALE } from '../i18n/locale';
 import { PageTranslationContext } from '../i18n/pageTranslation';
 import { StoryLocaleRoot } from '../i18n/StoryLocaleRoot';
+import {
+  getSystemTheme,
+  readStoredThemePreference,
+  REQUEST_THEME_EVENT,
+  type ResolvedTheme,
+  resolveTheme,
+  SET_THEME_EVENT,
+  subscribeSystemTheme,
+} from '../i18n/theme';
 import { useStorybookLocale } from '../i18n/useStorybookLocale';
 import { DocsFooter } from './DocsFooter';
 
-/** Shared constants — must match manager.jsx */
-const STORAGE_KEY = 'tuwa-storybook-theme';
-const CHANNEL_EVENT = 'tuwa/set-theme';
-
 /**
  * Resolves the initial theme from sessionStorage (written by the manager only after the user
- * switches the theme) or falls back to system preference.
+ * switches away from system mode) or falls back to system preference.
  */
-function getInitialTheme(): 'light' | 'dark' {
-  if (typeof window !== 'undefined') {
-    const stored = sessionStorage.getItem(STORAGE_KEY);
-    if (stored === 'dark') return 'dark';
-    if (stored === 'light') return 'light';
-    if (window.matchMedia?.('(prefers-color-scheme: dark)')?.matches) return 'dark';
-  }
-  return 'light';
+function getInitialTheme(): ResolvedTheme {
+  return resolveTheme(readStoredThemePreference(), getSystemTheme());
+}
+
+/**
+ * Subscribes a preview component to the manager theme channel, falling back to `prefers-color-scheme`
+ * when opened standalone without the Storybook manager.
+ */
+function usePreviewTheme(): ResolvedTheme {
+  const [theme, setTheme] = useState<ResolvedTheme>(getInitialTheme);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  useEffect(() => {
+    let managerControlled = false;
+    const unsubscribeSystem = subscribeSystemTheme((nextSystem) => {
+      if (managerControlled) return;
+      if (readStoredThemePreference() === 'system') {
+        setTheme(nextSystem);
+      }
+    });
+
+    let channel: ReturnType<typeof addons.getChannel> | undefined;
+    const handleThemeChange = (newTheme: string) => {
+      managerControlled = true;
+      setTheme(newTheme === 'dark' ? 'dark' : 'light');
+    };
+
+    try {
+      channel = addons.getChannel();
+      channel.on(SET_THEME_EVENT, handleThemeChange);
+      channel.emit(REQUEST_THEME_EVENT);
+    } catch {
+      // Running standalone without the manager channel
+    }
+
+    return () => {
+      unsubscribeSystem();
+      channel?.off(SET_THEME_EVENT, handleThemeChange);
+    };
+  }, []);
+
+  return theme;
 }
 
 /**
@@ -118,33 +160,9 @@ const tuwaDarkTheme = create({
 // pages) start with a note that they are in English; `LocalizedPage` of the hand-written pages hides it.
 
 const ThemedDocsContainer = ({ children, context }: any) => {
-  const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
+  const theme = usePreviewTheme();
   const locale = useStorybookLocale();
   const [inSelectedLanguage, setInSelectedLanguage] = useState(false);
-
-  useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
-
-  useEffect(() => {
-    let channel: ReturnType<typeof addons.getChannel>;
-    try {
-      channel = addons.getChannel();
-    } catch {
-      return;
-    }
-
-    const handleThemeChange = (newTheme: string) => {
-      setTheme(newTheme === 'dark' ? 'dark' : 'light');
-    };
-
-    channel.on(CHANNEL_EVENT, handleThemeChange);
-    channel.emit('tuwa/request-theme');
-
-    return () => {
-      channel.off(CHANNEL_EVENT, handleThemeChange);
-    };
-  }, []);
 
   return (
     <DocsContainer context={context} theme={theme === 'dark' ? tuwaDarkTheme : tuwaTheme}>
@@ -165,32 +183,7 @@ const ThemedDocsContainer = ({ children, context }: any) => {
 // This decorator ensures the `.dark` class is set on <html> for standard stories.
 
 const ThemeInjector = ({ children }: { children: React.ReactNode }) => {
-  const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
-
-  useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
-
-  useEffect(() => {
-    let channel: ReturnType<typeof addons.getChannel>;
-    try {
-      channel = addons.getChannel();
-    } catch {
-      return;
-    }
-
-    const handleThemeChange = (newTheme: string) => {
-      setTheme(newTheme === 'dark' ? 'dark' : 'light');
-    };
-
-    channel.on(CHANNEL_EVENT, handleThemeChange);
-    channel.emit('tuwa/request-theme');
-
-    return () => {
-      channel.off(CHANNEL_EVENT, handleThemeChange);
-    };
-  }, []);
-
+  usePreviewTheme();
   return <>{children}</>;
 };
 
