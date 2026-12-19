@@ -15,4 +15,25 @@ describe('the peer dependencies of nova-connect and nova-transactions', () => {
     const readme = readFileSync(path.resolve(__dirname, `../../${name}/README.md`), 'utf8');
     expect(readme).not.toMatch(/`@tuwaio\/nova-core` \(>=0\.1[0-3]?\)/);
   });
+
+  it('marks @tuwaio/pulsar-core and @tuwaio/nova-transactions as optional peers of nova-connect', () => {
+    const pkg = JSON.parse(readFileSync(path.resolve(__dirname, '../package.json'), 'utf8')) as {
+      peerDependenciesMeta: Record<string, { optional?: boolean }>;
+    };
+    expect(pkg.peerDependenciesMeta['@tuwaio/pulsar-core']).toEqual({ optional: true });
+    expect(pkg.peerDependenciesMeta['@tuwaio/nova-transactions']).toEqual({ optional: true });
+  });
+
+  it.each(['nova-icons', 'nova-core', 'nova-transactions', 'nova-connect'])('%s declares engines.node >=22', (name) => {
+    const pkg = JSON.parse(readFileSync(path.resolve(__dirname, `../../${name}/package.json`), 'utf8')) as {
+      engines?: { node?: string };
+    };
+    expect(pkg.engines).toEqual({ node: '>=22' });
+  });
+
+  it('has no stale TODO comment on the inlined tw-animate-css import in nova-connect', () => {
+    const css = readFileSync(path.resolve(__dirname, './styles/app.css'), 'utf8');
+    expect(css).toContain("@import 'tw-animate-css';");
+    expect(css).not.toMatch(/TODO/i);
+  });
 });

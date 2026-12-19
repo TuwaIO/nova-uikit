@@ -6,6 +6,9 @@
   "license": "Apache-2.0",
   "description": "L7 wallet connection package of Nova UI Kit (TUWA): connect button, connect and account modals, chain selector and SIWX sign-in for EVM and Solana wallets, with English and Ukrainian labels, built on @tuwaio/satellite-react.",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -125,7 +128,7 @@
       "optional": false
     },
     "@tuwaio/pulsar-core": {
-      "optional": false
+      "optional": true
     },
     "@tuwaio/nova-core": {
       "optional": false
@@ -155,7 +158,7 @@
       "optional": true
     },
     "@tuwaio/nova-transactions": {
-      "optional": false
+      "optional": true
     },
     "viem": {
       "optional": true

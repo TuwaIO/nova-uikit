@@ -4,7 +4,7 @@
  */
 
 import { cn, CopyIcon, formatLabel, useCopyToClipboard } from '@tuwaio/nova-core';
-import { BaseConnector } from '@tuwaio/satellite-core';
+import type { BaseConnector } from '@tuwaio/satellite-core';
 import { type Easing, motion, type Variants } from 'framer-motion';
 import React, { ComponentPropsWithoutRef, ComponentType, forwardRef, useCallback } from 'react';
 
