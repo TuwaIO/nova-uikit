@@ -1,4 +1,10 @@
+export { CheckoutIcon } from './tuwa/CheckoutIcon';
+export { InvoiceIcon } from './tuwa/InvoiceIcon';
+export { PaymentCheckIcon } from './tuwa/PaymentCheckIcon';
+export { PaymentReceiptIcon } from './tuwa/PaymentReceiptIcon';
+export { RefundIcon } from './tuwa/RefundIcon';
 export { SpacecraftIcon } from './tuwa/SpacecraftIcon';
 export { SparklesSlashIcon } from './tuwa/SparklesSlashIcon';
+export { SystemThemeIcon } from './tuwa/SystemThemeIcon';
 export { TransactionsIcon } from './tuwa/TransactionsIcon';
 export { WebhooksIcon } from './tuwa/WebhooksIcon';

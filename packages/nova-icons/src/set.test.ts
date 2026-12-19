@@ -68,10 +68,16 @@ describe('the icons of the set', () => {
 // of the Quasar sign-in page), Transactions and Webhooks of the Quasar dashboard, and the struck star of its switch of
 // visual effects (Heroicons has Sparkles, and no struck one)
 describe('the icons of TUWA', () => {
-  it('are the spacecraft, the struck star, the pulsar of Transactions and the loop of Webhooks, each with a lit pixel', () => {
+  it('are the spacecraft, the struck star, the pulsar of Transactions, the loop of Webhooks, the five steps of a payment and the screen of the system theme, each with a lit pixel', () => {
     expect(iconsOf(tuwa).map(([name]) => name)).toEqual([
+      'CheckoutIcon',
+      'InvoiceIcon',
+      'PaymentCheckIcon',
+      'PaymentReceiptIcon',
+      'RefundIcon',
       'SpacecraftIcon',
       'SparklesSlashIcon',
+      'SystemThemeIcon',
       'TransactionsIcon',
       'WebhooksIcon',
     ]);
