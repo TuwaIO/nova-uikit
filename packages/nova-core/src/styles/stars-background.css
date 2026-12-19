@@ -1,0 +1,119 @@
+@layer components {
+  /* In place: the default box is the whole SVG, and a star scaled from its center would fly across the panel */
+  .tuwa-star-dot,
+  .tuwa-star-sparkle,
+  .tuwa-star-nova {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation-iteration-count: infinite;
+  }
+
+  .tuwa-star-dot {
+    animation-name: tuwa-stars-pulse;
+    animation-timing-function: ease-in-out;
+  }
+
+  .tuwa-star-sparkle {
+    animation-name: tuwa-stars-twinkle;
+    animation-timing-function: ease-in-out;
+  }
+
+  .tuwa-star-nova {
+    animation-name: tuwa-stars-supernova;
+    animation-timing-function: ease-out;
+  }
+
+  .tuwa-star-px {
+    animation-name: tuwa-stars-px;
+    animation-timing-function: step-end;
+    animation-iteration-count: infinite;
+  }
+
+  /* The heart of a large pixel star lights up in the accent, on the timing of its star */
+  .tuwa-star-px-heart {
+    animation-name: tuwa-stars-px-heart;
+    animation-timing-function: step-end;
+    animation-iteration-count: infinite;
+    animation-duration: inherit;
+    animation-delay: inherit;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tuwa-star-dot,
+    .tuwa-star-sparkle,
+    .tuwa-star-nova,
+    .tuwa-star-px,
+    .tuwa-star-px-heart {
+      animation: none;
+    }
+  }
+}
+
+@keyframes tuwa-stars-pulse {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes tuwa-stars-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+}
+
+@keyframes tuwa-stars-supernova {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.8);
+    fill: color-mix(in srgb, var(--tuwa-text-primary) 70%, transparent);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.6);
+    fill: var(--tuwa-button-gradient-from);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+    fill: var(--tuwa-button-gradient-to);
+  }
+}
+
+/* The pixel stars step through four brightnesses instead of fading */
+@keyframes tuwa-stars-px {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  25%,
+  75% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes tuwa-stars-px-heart {
+  0%,
+  60%,
+  100% {
+    fill: color-mix(in srgb, var(--tuwa-text-primary) 70%, transparent);
+  }
+  70%,
+  90% {
+    fill: var(--tuwa-text-accent);
+  }
+}

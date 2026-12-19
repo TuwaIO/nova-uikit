@@ -3,6 +3,7 @@
 @import 'tailwindcss/utilities.css' layer(utilities) prefix(novacore);
 @import './fonts.css';
 @import './quasar-loader.css';
+@import './stars-background.css';
 @import './status-edge.css';
 @import './icons.css';
 /* The motions of the pixel icons (`motion` of an icon of @tuwaio/nova-icons, or of NovaSetIcon) */
