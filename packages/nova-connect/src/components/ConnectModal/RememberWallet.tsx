@@ -143,11 +143,13 @@ export function RememberWallet({ customization }: { customization?: RememberWall
   const { look } = useNovaIcons();
   const hintId = useId();
   const tooltipId = useId();
-  const [hovered, setHovered] = useState(false);
+  const [buttonHovered, setButtonHovered] = useState(false);
+  const [tooltipHovered, setTooltipHovered] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [focused, setFocused] = useState(false);
   const infoRef = useRef<HTMLSpanElement>(null);
-  const open = hovered || pinned || focused;
+  const tooltipRef = useRef<HTMLSpanElement>(null);
+  const open = buttonHovered || tooltipHovered || pinned || focused;
 
   // A tooltip opened with a tap or click closes on a tap or click anywhere else
   useEffect(() => {
@@ -166,7 +168,8 @@ export function RememberWallet({ customization }: { customization?: RememberWall
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.stopPropagation();
-      setHovered(false);
+      setButtonHovered(false);
+      setTooltipHovered(false);
       setPinned(false);
       setFocused(false);
     };
@@ -189,13 +192,13 @@ export function RememberWallet({ customization }: { customization?: RememberWall
       rememberWallet={rememberWallet}
       setRememberWallet={setRememberWallet}
     >
+      {/* novacon:relative anchors the sr-only checkbox inside this label so keyboard focus does not cause a scroll jump. */}
       <label
-        className={
+        className={cn(
+          'novacon:relative',
           classNames?.label?.() ??
-          cn(
             'novacon:group novacon:flex novacon:cursor-pointer novacon:select-none novacon:items-center novacon:gap-2.5',
-          )
-        }
+        )}
       >
         <input
           type="checkbox"
@@ -301,8 +304,15 @@ export function RememberWallet({ customization }: { customization?: RememberWall
           aria-expanded={open}
           aria-controls={tooltipId}
           onClick={() => setPinned(!pinned)}
-          onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
-          onPointerLeave={(e) => e.pointerType === 'mouse' && setHovered(false)}
+          onPointerEnter={(e) => e.pointerType === 'mouse' && setButtonHovered(true)}
+          onPointerLeave={(e) => {
+            if (e.pointerType !== 'mouse') return;
+            // Keep hover open when moving directly from the trigger onto the tooltip (WCAG 1.4.13).
+            if (e.relatedTarget && tooltipRef.current?.contains(e.relatedTarget as Node)) {
+              setTooltipHovered(true);
+            }
+            setButtonHovered(false);
+          }}
           onFocus={(e) => setFocused(e.currentTarget.matches(':focus-visible'))}
           onBlur={() => setFocused(false)}
           className={
@@ -320,8 +330,11 @@ export function RememberWallet({ customization }: { customization?: RememberWall
         <AnimatePresence>
           {open && (
             <motion.span
+              ref={tooltipRef}
               role="tooltip"
               id={tooltipId}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && setTooltipHovered(true)}
+              onPointerLeave={(e) => e.pointerType === 'mouse' && setTooltipHovered(false)}
               initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.96 }}
@@ -330,7 +343,9 @@ export function RememberWallet({ customization }: { customization?: RememberWall
               className={
                 classNames?.tooltip?.() ??
                 cn(
-                  'novacon:pointer-events-none novacon:absolute novacon:right-0 novacon:bottom-full novacon:z-20 novacon:mb-2 novacon:w-max novacon:max-w-[240px]',
+                  // Interactive tooltip without pointer-events-none plus a 2-unit hover bridge below it (WCAG 1.4.13).
+                  'novacon:absolute novacon:right-0 novacon:bottom-full novacon:z-20 novacon:mb-2 novacon:w-max novacon:max-w-[240px]',
+                  "novacon:after:content-[''] novacon:after:absolute novacon:after:inset-x-0 novacon:after:top-full novacon:after:h-2",
                   'novacon:rounded-[var(--tuwa-rounded-corners)] novacon:bg-[var(--tuwa-text-primary)] novacon:px-3 novacon:py-2',
                   'novacon:text-left novacon:text-xs novacon:leading-snug novacon:text-[var(--tuwa-bg-primary)]',
                 )
