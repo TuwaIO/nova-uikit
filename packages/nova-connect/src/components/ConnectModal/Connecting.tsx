@@ -3,12 +3,19 @@
  */
 
 import { cn, DrawnCheck, DrawnCross, formatLabel, MorphText, safeJsonStringify } from '@tuwaio/nova-core';
-import { formatConnectorName, getNetworkData, OrbitAdapter } from '@tuwaio/orbit-core';
+import {
+  formatConnectorName,
+  getNetworkData,
+  getWalletFromConnectorType,
+  IMPERSONATED_CONNECTOR_ID,
+  OrbitAdapter,
+} from '@tuwaio/orbit-core';
 import React, { ComponentType, forwardRef, memo, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { useNovaConnectLabels } from '../../hooks';
 import { NovaConnectProviderContext } from '../../hooks/useNovaConnect';
 import { useSatelliteConnectStore } from '../../satellite';
+import { isImpersonatedWalletName } from '../../utils/impersonated';
 import { isUserRejection } from '../../utils/isUserRejection';
 import { WalletIcon, WalletIconCustomization } from '../WalletIcon';
 import { GroupedConnector } from './ConnectModal';
@@ -403,7 +410,8 @@ function findActiveConnector(
   activeConnector: string | undefined,
 ): GroupedConnector | null {
   if (!activeConnector) return null;
-  const type = activeConnector.toLowerCase();
+  const normalizedInput = getWalletFromConnectorType(activeConnector) ?? activeConnector;
+  const type = normalizedInput.toLowerCase();
   const types = connectors.map((connector) => formatConnectorName(connector.name).toLowerCase());
   const index = types.indexOf(type);
   if (index !== -1) return connectors[index];
@@ -872,8 +880,8 @@ export const Connecting = memo(
               statusData={statusData}
             >
               <WalletIcon
-                icon={currentConnector.icon}
-                name={activeConnector}
+                icon={isImpersonatedWalletName(activeConnector) ? undefined : currentConnector.icon}
+                name={isImpersonatedWalletName(activeConnector) ? IMPERSONATED_CONNECTOR_ID : activeConnector}
                 altText={`${walletName} ${labels.walletIcon}`}
                 showLoading={connectionState === 'connecting'}
                 customization={customization?.walletIcon}

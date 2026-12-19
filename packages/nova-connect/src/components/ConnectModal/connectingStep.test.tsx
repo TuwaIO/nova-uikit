@@ -207,6 +207,32 @@ describe('the connecting step', () => {
     expect(heading(tree)).toBe('Connecting to Trust Wallet Extension...');
   });
 
+  it.each([
+    [OrbitAdapter.EVM, 'impersonatedwallet'],
+    [OrbitAdapter.SOLANA, 'impersonatedwallet'],
+    [OrbitAdapter.EVM, 'impersonated'],
+    [OrbitAdapter.SOLANA, 'solana:impersonatedwallet'],
+  ])(
+    'strips stale connector icons for %s impersonated wallet (%s) during connecting state',
+    (adapter, activeConnector) => {
+      const staleConnector: GroupedConnector = {
+        name: 'Impersonated Connector',
+        icon: 'data:image/svg+xml;base64,OLD_EYE',
+        adapters: [adapter],
+        connectors: [],
+      };
+      const tree = renderConnecting({
+        activeConnector,
+        selectedAdapter: adapter,
+        connectors: [staleConnector],
+      });
+      const iconEl = elements(tree).find((element) => typeof element.props.altText === 'string');
+      expect(iconEl).toBeDefined();
+      expect(iconEl?.props.icon).toBeUndefined();
+      expect(iconEl?.props.name).toBe('impersonatedwallet');
+    },
+  );
+
   it('keeps invoking onStateChange, onSuccess, and onError after activeConnector is cleared and set again', () => {
     const onStateChange = vi.fn();
     const onSuccess = vi.fn();

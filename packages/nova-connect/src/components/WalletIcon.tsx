@@ -3,11 +3,12 @@
  */
 
 import { cn, WalletIcon as WI } from '@tuwaio/nova-core';
-import { formatConnectorName } from '@tuwaio/orbit-core';
+import { formatConnectorName, IMPERSONATED_CONNECTOR_ID } from '@tuwaio/orbit-core';
 import { ComponentPropsWithoutRef, ComponentType, forwardRef, useCallback, useState } from 'react';
 
 import { useNovaConnectLabels } from '../hooks/useNovaConnectLabels';
 import { toCleanIconUrl } from '../utils/cleanIconUrl';
+import { isImpersonatedWalletName } from '../utils/impersonated';
 
 // --- Types for Customization ---
 /** Props of the loading overlay of {@link WalletIcon} (`customization.components.LoadingOverlay`). */
@@ -177,7 +178,10 @@ export const WalletIcon = forwardRef<HTMLDivElement, WalletIconProps>(
     ref,
   ) => {
     const labels = useNovaConnectLabels();
-    const cleanIconUrl = toCleanIconUrl(icon);
+    const isImpersonated = isImpersonatedWalletName(name);
+    // Impersonated wallets always use the canonical TUWA pixel mask from `@tuwaio/nova-core`
+    // rather than any connector-supplied or cached `recentConnections` icon data URI.
+    const cleanIconUrl = isImpersonated ? undefined : toCleanIconUrl(icon);
     const [hasError, setHasError] = useState(false);
     // By the URL it will use: an icon it refuses left a blank pulsing tile for good
     const [isLoading, setIsLoading] = useState(Boolean(cleanIconUrl));
@@ -197,7 +201,7 @@ export const WalletIcon = forwardRef<HTMLDivElement, WalletIconProps>(
     } = customization?.components ?? {};
 
     // Format wallet name for consistency
-    const walletName = formatConnectorName(name);
+    const walletName = isImpersonated ? IMPERSONATED_CONNECTOR_ID : formatConnectorName(name);
 
     // Generate alt text for accessibility
     const imageAltText = altText || `${walletName} ${labels.walletIcon}`;

@@ -24,6 +24,7 @@ import {
   getConnectorTypeFromName,
   getNetworkData,
   getWalletFromConnectorType,
+  IMPERSONATED_CONNECTOR_ID,
   RecentlyConnectedConnectorData,
   recentlyConnectedConnectorsListHelpers,
   setChainId,
@@ -45,7 +46,7 @@ import { useGetWalletNameAndAvatar, useNovaConnect, useNovaConnectLabels } from 
 import { useWalletConnectors } from '../../hooks/useWalletConnectors';
 import { SatelliteStoreContext, useSatelliteConnectStore } from '../../satellite';
 import { getConnectChainId } from '../../utils/getConnectedChainId';
-import { setImpersonatedAddressForAdapter } from '../../utils/impersonated';
+import { isImpersonatedWalletName, setImpersonatedAddressForAdapter } from '../../utils/impersonated';
 import { isConnectedAfterAttempt } from '../../utils/isConnectedAfterAttempt';
 import { isUserRejection } from '../../utils/isUserRejection';
 import { WalletIcon } from '../WalletIcon';
@@ -788,6 +789,7 @@ const ConnectorIcon: React.FC<ConnectorIconProps> = ({
 }) => {
   const adapter = getAdapterFromConnectorType(connectorType);
   const networkIcon = getNetworkData(adapter)?.chain;
+  const isImpersonated = isImpersonatedWalletName(connectorType);
 
   return (
     <div
@@ -795,8 +797,8 @@ const ConnectorIcon: React.FC<ConnectorIconProps> = ({
       style={{ width: size, height: size }}
     >
       <WalletIcon
-        name={getWalletFromConnectorType(connectorType) ?? ''}
-        icon={icon}
+        name={isImpersonated ? IMPERSONATED_CONNECTOR_ID : (getWalletFromConnectorType(connectorType) ?? '')}
+        icon={isImpersonated ? undefined : icon}
         size={size}
         className={imageClassName}
       />
@@ -1359,7 +1361,9 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
       }
     };
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    return () => {
+      if (typeof window !== 'undefined') window.removeEventListener('storage', onStorage);
+    };
   }, [updateRecentList]);
 
   /**
@@ -1629,7 +1633,7 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
               isActive={true}
               onDisconnect={(e) => handleDisconnect(activeConnection.connectorType, e)}
               explorerLink={activeExplorerLink}
-              icon={activeConnection.icon}
+              icon={isImpersonatedWalletName(activeConnection.connectorType) ? undefined : activeConnection.icon}
               classNames={{
                 container: customization?.classNames?.activeRowContainer?.({
                   connectorType: activeConnection.connectorType,
@@ -1663,7 +1667,7 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
                 isActive={false}
                 onSwitch={() => handleSwitch(connection.connectorType)}
                 onDisconnect={(e) => handleDisconnect(connection.connectorType, e)}
-                icon={connection.icon}
+                icon={isImpersonatedWalletName(connection.connectorType) ? undefined : connection.icon}
                 classNames={{
                   container: customization?.classNames?.connectedRowContainer?.({
                     connectorType: connection.connectorType,
@@ -1711,7 +1715,7 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
                 timestamp={data.disconnectedTimestamp}
                 onConnect={isAvailable ? () => handleConnectRecent(data.address, connectorType) : undefined}
                 onRemove={(e) => handleRemoveRecent(connectorType, e)}
-                icon={data.icon}
+                icon={isImpersonatedWalletName(connectorType) ? undefined : data.icon}
                 isConnecting={connecting && connectingRecent === connectorType}
                 classNames={{
                   container: customization?.classNames?.recentRowContainer?.({

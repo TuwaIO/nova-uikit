@@ -7,6 +7,7 @@ import {
   ConnectorType,
   formatConnectorName,
   getConnectorTypeFromName,
+  IMPERSONATED_CONNECTOR_ID,
   OrbitAdapter,
   RecentlyConnectedConnectorData,
   recentlyConnectedConnectorsListHelpers,
@@ -17,6 +18,7 @@ import React, { ComponentType, forwardRef, memo, useCallback, useContext, useRef
 import { useNovaConnectLabels } from '../../hooks/useNovaConnectLabels';
 import { SatelliteStoreContext, useSatelliteConnectStore } from '../../satellite';
 import { getConnectChainId } from '../../utils/getConnectedChainId';
+import { isImpersonatedWalletName } from '../../utils/impersonated';
 import { isConnectedAfterAttempt } from '../../utils/isConnectedAfterAttempt';
 import { WalletIcon, WalletIconCustomization } from '../WalletIcon';
 import { ConnectCard, ConnectCardCustomization } from './ConnectCard';
@@ -765,8 +767,8 @@ export const ConnectorsBlock = memo(
                   <ConnectCard
                     icon={
                       <WalletIcon
-                        icon={itemData.group.icon}
-                        name={itemData.name}
+                        icon={isImpersonatedWalletName(itemData.name) ? undefined : itemData.group.icon}
+                        name={isImpersonatedWalletName(itemData.name) ? IMPERSONATED_CONNECTOR_ID : itemData.name}
                         // Named as the card is (MetaMask), not by the connector type (metamask)
                         altText={`${itemData.group.name} ${labels.walletIcon}`}
                         customization={customization?.walletIcon}

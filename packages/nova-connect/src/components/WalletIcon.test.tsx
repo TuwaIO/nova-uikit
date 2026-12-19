@@ -103,4 +103,33 @@ describe('WalletIcon', () => {
     const overlay = findElement(cleared, (el) => 'isLoading' in (el.props as Record<string, unknown>));
     expect((overlay?.props as { isLoading: boolean }).isLoading).toBe(false);
   });
+
+  it.each([
+    'impersonatedwallet',
+    'impersonated',
+    'Impersonated Connector',
+    'evm:impersonatedwallet',
+    'solana:impersonatedwallet',
+    'evm:impersonated',
+    'solana:impersonated',
+  ])(
+    'always renders the canonical TUWA impersonated icon for %s and ignores any stale icon data URI',
+    (impersonatedName) => {
+      const staleIcon = 'data:image/svg+xml;base64,OLD_EYE';
+      const tree = render(WalletIconRender, {
+        name: impersonatedName,
+        icon: staleIcon,
+        showLoading: true,
+      });
+
+      expect(findElement(tree, (el) => el.type === 'img')).toBeUndefined();
+      const fallback = findElement(
+        tree,
+        (el) => (el.props as Record<string, unknown>).walletName === 'impersonatedwallet',
+      );
+      expect(fallback).toBeDefined();
+      const overlay = findElement(tree, (el) => 'isLoading' in (el.props as Record<string, unknown>));
+      expect((overlay?.props as { isLoading: boolean }).isLoading).toBe(false);
+    },
+  );
 });

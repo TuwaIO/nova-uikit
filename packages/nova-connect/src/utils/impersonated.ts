@@ -1,5 +1,12 @@
 import * as orbitCore from '@tuwaio/orbit-core';
-import { getBrowserStorage, impersonatedHelpers, OrbitAdapter } from '@tuwaio/orbit-core';
+import {
+  formatConnectorName,
+  getBrowserStorage,
+  getWalletFromConnectorType,
+  IMPERSONATED_CONNECTOR_ID,
+  impersonatedHelpers,
+  OrbitAdapter,
+} from '@tuwaio/orbit-core';
 
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const BASE58_CHAR_VALUES = new Map<string, number>(Array.from(BASE58_ALPHABET, (char, index) => [char, index]));
@@ -10,6 +17,26 @@ const SOLANA_PUBLIC_KEY_BYTE_LENGTH = 32;
  * Kept separate from the EVM impersonated address key (`'satellite-connect:impersonatedAddress'`).
  */
 export const IMPERSONATED_SOLANA_ADDRESS_STORAGE_KEY = 'satellite-connect:impersonatedSolanaAddress';
+
+/**
+ * Checks whether a wallet name, connector id, or adapter-prefixed connector type identifies an
+ * impersonated wallet on any chain (EVM or Solana, including legacy `'impersonated'` identifiers).
+ *
+ * Used to guarantee the canonical TUWA orange pixel mask icon is always rendered instead of any
+ * connector-provided or stale cached `icon` data URI.
+ *
+ * @param nameOrType - Wallet name, connector id, or connector type (e.g. `'solana:impersonatedwallet'`,
+ *   `'evm:impersonated'`, `'Impersonated Connector'`, `'impersonatedwallet'`).
+ * @returns `true` when `nameOrType` refers to an impersonated wallet.
+ */
+export function isImpersonatedWalletName(nameOrType: string | undefined): boolean {
+  if (!nameOrType) {
+    return false;
+  }
+  const walletPart = getWalletFromConnectorType(nameOrType) ?? nameOrType;
+  const normalized = formatConnectorName(walletPart);
+  return normalized === IMPERSONATED_CONNECTOR_ID || normalized === 'impersonated';
+}
 
 type OrbitCoreWithSolanaImpersonated = typeof orbitCore & {
   IMPERSONATED_SOLANA_ADDRESS_STORAGE_KEY?: string;

@@ -3,7 +3,7 @@
  */
 
 import { cn, formatLabel, QuasarLoader, standardButtonClasses } from '@tuwaio/nova-core';
-import { getWalletFromConnectorType, isSameAdapterAddress } from '@tuwaio/orbit-core';
+import { getWalletFromConnectorType, IMPERSONATED_CONNECTOR_ID, isSameAdapterAddress } from '@tuwaio/orbit-core';
 import type { Transaction } from '@tuwaio/pulsar-core';
 import type { BaseConnector } from '@tuwaio/satellite-core';
 import { AnimatePresence, type Easing, motion, type Variants } from 'framer-motion';
@@ -21,6 +21,7 @@ import React, {
 import { NativeBalanceResult, NovaConnectProviderProps, useNovaConnect, useNovaConnectLabels } from '../../hooks';
 import { useWalletConnectors } from '../../hooks/useWalletConnectors';
 import { useSatelliteConnectStore } from '../../satellite';
+import { isImpersonatedWalletName } from '../../utils/impersonated';
 import { goesOnInNewRecord } from '../ConnectButton/connectedStatus';
 import { WalletAvatar, type WalletAvatarCustomization } from '../WalletAvatar';
 import {
@@ -426,8 +427,8 @@ const DefaultAvatarSection: React.FC<ConnectedModalMainContentAvatarSectionProps
           'novacon:absolute novacon:z-[11] novacon:bottom-[-10px] novacon:left-[-10px]',
           switchWalletButtonProps?.className,
         )}
-        walletIcon={activeConnection.icon}
-        walletName={walletName}
+        walletIcon={isImpersonatedWalletName(activeConnection.connectorType) ? undefined : activeConnection.icon}
+        walletName={isImpersonatedWalletName(activeConnection.connectorType) ? IMPERSONATED_CONNECTOR_ID : walletName}
         items={connectorsCount}
         onClick={onSwitchWallet}
         aria-label={formatLabel(labels.connectWalletsAvailable, { count: connectedCount })}

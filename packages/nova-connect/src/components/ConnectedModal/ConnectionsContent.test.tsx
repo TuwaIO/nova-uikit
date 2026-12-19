@@ -433,4 +433,67 @@ describe('ConnectionsContent', () => {
       }
     }
   });
+
+  it('strips stale cached icon URIs and forces canonical impersonatedwallet across active, connected, and recent rows for EVM and Solana', () => {
+    const staleIcon = 'data:image/svg+xml;base64,OLD_EYE';
+    const activeSolana = {
+      connectorType: 'solana:impersonatedwallet',
+      address: 'So11111111111111111111111111111111111111112',
+      chainId: 'devnet',
+      isConnected: true,
+      icon: staleIcon,
+    };
+    const connectedEvm = {
+      connectorType: 'evm:impersonatedwallet',
+      address: connection.address,
+      chainId: 1,
+      isConnected: true,
+      icon: staleIcon,
+    };
+    storeState.connections = {
+      [activeSolana.connectorType]: activeSolana,
+      [connectedEvm.connectorType]: connectedEvm,
+    };
+    storeState.activeConnection = activeSolana;
+    recentList = [
+      ['solana:impersonatedwallet', { address: activeSolana.address, disconnectedTimestamp: 1, icon: staleIcon }],
+      ['evm:impersonated', { address: connection.address, disconnectedTimestamp: 2, icon: staleIcon }],
+    ];
+    storeState.getConnectors = () => ({
+      evm: [{ name: 'Impersonated Connector' }],
+      solana: [{ name: 'Impersonated Connector' }],
+    });
+
+    const screen = ConnectionsContent({}) as Element;
+    const sections = childrenOf(screen);
+    const activeSection = sections.find((child) => 'count' in child.props)!;
+    const activeRows = childrenOf(activeSection);
+    expect(activeRows).toHaveLength(2);
+
+    const recentSection = sections.find((child) => child !== activeSection && childrenOf(child).length > 0)!;
+    const recentRows = childrenOf(recentSection);
+    expect(recentRows).toHaveLength(2);
+
+    const findConnectorIcon = (node: unknown): Element | undefined => {
+      if (Array.isArray(node)) return node.map(findConnectorIcon).find(Boolean);
+      if (!isValidElement(node)) return undefined;
+      const el = node as Element;
+      if ('connectorType' in el.props && 'badgeSize' in el.props) return el;
+      return findConnectorIcon(el.props.children);
+    };
+
+    for (const row of [...activeRows, ...recentRows]) {
+      // Row itself receives no stale icon for impersonated wallets
+      expect(row.props.icon).toBeUndefined();
+      const renderedRow = drawRow(row);
+      const connectorIconEl = findConnectorIcon(renderedRow)!;
+      expect(connectorIconEl).toBeDefined();
+      const renderedConnectorIcon = (connectorIconEl.type as (props: Record<string, unknown>) => Element)(
+        connectorIconEl.props,
+      );
+      const walletIconEl = childrenOf(renderedConnectorIcon)[0];
+      expect(walletIconEl.props.icon).toBeUndefined();
+      expect(walletIconEl.props.name).toBe('impersonatedwallet');
+    }
+  });
 });

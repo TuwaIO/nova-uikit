@@ -23,7 +23,17 @@ vi.mock('../../hooks', () => ({
 // The wallets of the store, and the listeners its `watchConnectors` received
 const wallets: { evm: { name: string }[]; solana: { name: string }[] } = { evm: [], solana: [] };
 const listeners = new Set<() => void>();
-const storeState = {
+const storeState: {
+  activeConnection: {
+    address: string;
+    connectorType: string;
+    chainId: number | string;
+    isConnected: boolean;
+    icon?: string;
+  };
+  getConnectors: () => { evm: { name: string }[]; solana: { name: string }[] };
+  watchConnectors: (onChange: () => void) => () => void;
+} = {
   activeConnection: { address, connectorType: 'evm:metamask', chainId: 1, isConnected: true },
   getConnectors: () => ({ evm: [...wallets.evm], solana: [...wallets.solana] }),
   watchConnectors: (onChange: () => void) => {
@@ -67,6 +77,7 @@ describe('ConnectedModalMainContent', () => {
     unmount();
     wallets.evm = [];
     wallets.solana = [];
+    storeState.activeConnection = { address, connectorType: 'evm:metamask', chainId: 1, isConnected: true };
   });
 
   it('counts the wallets added after the modal opened, and stops following them when it closes', () => {
@@ -137,5 +148,33 @@ describe('ConnectedModalMainContent', () => {
     renderWithNewHandlers({ '0x1': doneTx });
     expect(onTransactionsUpdate).toHaveBeenCalledTimes(2);
     expect(onTransactionsUpdate).toHaveBeenLastCalledWith([doneTx], 0);
+  });
+
+  it.each([
+    ['evm:impersonatedwallet', 1],
+    ['solana:impersonatedwallet', 'devnet'],
+    ['evm:impersonated', 1],
+    ['solana:impersonated', 'devnet'],
+  ])('omits stale connection icon and forces canonical impersonatedwallet for %s', (connectorType, chainId) => {
+    storeState.activeConnection = {
+      address,
+      connectorType,
+      chainId,
+      isConnected: true,
+      icon: 'data:image/svg+xml;base64,OLD_EYE',
+    };
+
+    const tree = renderMainContent({});
+    const avatarSection = elements(tree).find((el) => 'activeConnection' in el.props)! as unknown as {
+      type: (props: Record<string, unknown>) => unknown;
+      props: Record<string, unknown>;
+    };
+    const renderedAvatarSection = avatarSection.type(avatarSection.props);
+    const switchWalletBtn = elements(renderedAvatarSection).find(
+      (el) => el.props['data-testid'] === 'switch-wallet-button',
+    );
+    expect(switchWalletBtn).toBeDefined();
+    expect(switchWalletBtn?.props.walletIcon).toBeUndefined();
+    expect(switchWalletBtn?.props.walletName).toBe('impersonatedwallet');
   });
 });
