@@ -460,4 +460,27 @@ describe('TrackingTxModal actions', () => {
       ),
     );
   });
+
+  it('does not attach a duplicate onClick on the DialogClose header button', () => {
+    const onClose = vi.fn();
+    const tree = TrackingTxModal({
+      adapter,
+      initialTx,
+      connectedWalletAddress: WALLET,
+      transactionsPool: { [OLD]: { ...base, pending: true } } as never,
+      executeTxAction: vi.fn(),
+      onClose,
+      onOpenAllTransactions: vi.fn(),
+    });
+
+    const headerEl = findElement(tree, (props) => 'title' in props && 'classNames' in props);
+    expect(headerEl).toBeDefined();
+    const renderedHeader = (headerEl!.type as (props: Record<string, unknown>) => ReactNode)(
+      headerEl!.props as Record<string, unknown>,
+    );
+    const closeBtn = findElement(renderedHeader, (props) => props['aria-label'] === defaultLabels.actions.close);
+    expect(closeBtn).toBeDefined();
+    expect(closeBtn!.props).toMatchObject({ type: 'button' });
+    expect((closeBtn!.props as Record<string, unknown>).onClick).toBeUndefined();
+  });
 });

@@ -95,13 +95,12 @@ type DefaultHeaderClassNames = {
 };
 
 const DefaultHeader = ({
-  closeModal,
   onBack,
   title,
   subtitle,
   backLabel,
   classNames,
-}: TransactionsInfoModalHeaderProps & {
+}: Omit<TransactionsInfoModalHeaderProps, 'closeModal'> & {
   title: string;
   subtitle?: string;
   backLabel: string;
@@ -117,10 +116,10 @@ const DefaultHeader = ({
         backLabel={backLabel}
         classNames={{ backButton: classNames?.backButton, subtitle: classNames?.subtitle }}
         closeButton={
+          // Let DialogClose close the Dialog via onOpenChange once; an explicit onClick here fires closeModal twice.
           <DialogClose asChild>
             <button
               type="button"
-              onClick={closeModal}
               aria-label={actions.close}
               title={actions.close}
               className={cn(headerCloseButtonClassName, classNames?.closeButton)}
@@ -199,7 +198,6 @@ export function TransactionsInfoModal<T extends Transaction>({
             <CustomHeader closeModal={closeModal} onBack={onBack} />
           ) : (
             <DefaultHeader
-              closeModal={closeModal}
               onBack={onBack}
               title={openTx ? transactionDetails.title : transactionsModal.history.title}
               subtitle={openTx ? transactionDetails.subtitle : undefined}

@@ -410,7 +410,6 @@ export function TrackingTxModal<T extends Transaction>({
             />
           ) : (
             <DefaultHeader
-              onClose={handleClose}
               title={<DefaultHeaderTitle tx={txToDisplay} className={classNames?.headerTitle} />}
               classNames={classNames}
             />
@@ -520,19 +519,18 @@ function DefaultHeaderTitle({ tx, className }: { tx: Transaction | InitialTransa
 }
 
 const DefaultHeader = ({
-  onClose,
   title,
   classNames,
-}: TrackingTxModalHeaderProps & { classNames?: TrackingModalClassNames }) => {
+}: Omit<TrackingTxModalHeaderProps, 'onClose'> & { classNames?: TrackingModalClassNames }) => {
   const { actions } = useLabels();
   return (
     <DialogHeader className={classNames?.header}>
       {/* A width of its own: a title that changes must know how much room it has */}
       <DialogTitle className={cn('novatx:min-w-0 novatx:flex-1', classNames?.headerTitle)}>{title}</DialogTitle>
+      {/* Let DialogClose close the Dialog via onOpenChange once; an explicit onClick here fires handleClose twice. */}
       <DialogClose asChild>
         <button
           type="button"
-          onClick={() => onClose()}
           aria-label={actions.close}
           className={cn(
             'novatx:cursor-pointer novatx:rounded-[var(--tuwa-rounded-corners)] novatx:p-1 novatx:text-[var(--tuwa-text-tertiary)] novatx:transition-colors novatx:hover:bg-[var(--tuwa-bg-muted)] novatx:hover:text-[var(--tuwa-text-primary)]',
