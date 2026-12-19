@@ -25,6 +25,7 @@ vi.mock('react', async (importOriginal) => {
 // The store of a page whose wagmi config is not hydrated yet when the modal opens: Solana wallets only
 const storeState = {
   connectionError: undefined as unknown,
+  connecting: false,
   connect: vi.fn(),
   resetConnectionError: vi.fn(),
   activeConnection: undefined as Record<string, unknown> | undefined,
@@ -378,5 +379,126 @@ describe('ConnectModal impersonation flow', () => {
     expect(state.modal.setSelectedAdapter).toHaveBeenCalledWith(OrbitAdapter.SOLANA);
     expect(state.modal.setConnectModalContentType).toHaveBeenCalledWith('impersonate');
     expect(storeState.connect).not.toHaveBeenCalled();
+  });
+});
+
+describe('ConnectModal action guards, labels, and programmatic close', () => {
+  const VALID_EVM = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
+
+  beforeEach(() => {
+    storeState.connect.mockReset();
+    storeState.resetConnectionError.mockReset();
+    storeState.connectionError = undefined;
+    storeState.connecting = false;
+    storeState.activeConnection = undefined;
+    state.wallets = { evm: [], solana: [] };
+    state.listeners.clear();
+    state.modal = {
+      isConnectModalOpen: true,
+      connectModalContentType: 'connectors',
+      selectedAdapter: undefined,
+      activeConnector: undefined,
+      impersonatedAddress: '',
+      isConnected: false,
+      setIsConnectModalOpen: vi.fn(),
+      setConnectModalContentType: vi.fn(),
+      setActiveConnector: vi.fn(),
+      setImpersonatedAddress: vi.fn(),
+      setIsConnected: vi.fn(),
+      setSelectedAdapter: vi.fn(),
+    };
+  });
+
+  afterEach(() => {
+    unmount();
+    vi.unstubAllGlobals();
+  });
+
+  const findActionButton = (tree: unknown) =>
+    elements(tree).find((el) => 'buttonConfig' in el.props && typeof el.props.onClick === 'function');
+
+  it.each(['getWallet', 'about'] as const)(
+    'does not call window.open on %s when no network URL is available',
+    (screen) => {
+      const open = vi.fn();
+      vi.stubGlobal('window', { open });
+      // Empty connectors and undefined selectedAdapter -> getNetworkData returns undefined
+      storeState.getConnectors = () => ({}) as never;
+      try {
+        state.modal = { ...state.modal, connectModalContentType: screen, selectedAdapter: undefined };
+        const tree = render(modal, {});
+        const actionBtn = findActionButton(tree);
+        expect(actionBtn).toBeDefined();
+
+        (actionBtn!.props.onClick as () => void)();
+        expect(open).not.toHaveBeenCalled();
+      } finally {
+        storeState.getConnectors = () => ({ evm: [...state.wallets.evm], solana: [...state.wallets.solana] });
+      }
+    },
+  );
+
+  it('recomputes bottom button handler when activeConnection becomes connected', async () => {
+    state.modal = {
+      ...state.modal,
+      connectModalContentType: 'impersonate',
+      selectedAdapter: OrbitAdapter.EVM,
+      activeConnector: 'impersonatedwallet',
+      impersonatedAddress: VALID_EVM,
+    };
+    const stableCustomization = { handlers: {} };
+    // Keep same props and handlers object identity so useCallback must depend on activeConnection
+    const props = { appChains: [{ id: 1 }], customization: stableCustomization };
+    render(modal, props);
+
+    // Wallet becomes connected while modal stays on impersonate screen
+    storeState.activeConnection = { isConnected: true };
+    const tree = render(modal, props);
+    const button = findActionButton(tree);
+    expect(button).toBeDefined();
+
+    await (button!.props.onClick as () => Promise<void>)();
+    expect(storeState.connect).not.toHaveBeenCalled();
+  });
+
+  it('disables Try again and uses labels.loading while connecting is true', async () => {
+    storeState.connectionError = { message: 'Failed', raw: {} };
+    storeState.connecting = true;
+    state.modal = {
+      ...state.modal,
+      connectModalContentType: 'connecting',
+      selectedAdapter: OrbitAdapter.EVM,
+      activeConnector: 'metamask',
+    };
+
+    const tree = render(modal, {});
+    const actionBtn = findActionButton(tree);
+    expect(actionBtn).toBeDefined();
+    expect(actionBtn?.props.disabled).toBe(true);
+    expect(actionBtn?.props.loading).toBe(true);
+
+    // Render DefaultActionButton directly to check localized loading text (not hardcoded 'Loading...')
+    const renderedButton = (actionBtn!.type as { render: (p: Record<string, unknown>, ref: null) => Element }).render(
+      actionBtn!.props,
+      null,
+    );
+    expect(renderedButton.props.children).toBe(defaultLabels.loading);
+    expect(renderedButton.props.children).not.toBe('Loading...');
+
+    await (actionBtn!.props.onClick as () => Promise<void>)();
+    expect(storeState.connect).not.toHaveBeenCalled();
+  });
+
+  it('resets connectionError when ConnectModal is closed programmatically', () => {
+    storeState.connectionError = { message: 'Failed', raw: {} };
+    state.modal = { ...state.modal, isConnectModalOpen: true };
+    render(modal, {});
+    storeState.resetConnectionError.mockClear();
+
+    // Programmatic close: prop flips true -> false without invoking Dialog onOpenChange
+    state.modal = { ...state.modal, isConnectModalOpen: false };
+    render(modal, {});
+
+    expect(storeState.resetConnectionError).toHaveBeenCalledTimes(1);
   });
 });

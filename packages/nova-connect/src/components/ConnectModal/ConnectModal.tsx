@@ -9,6 +9,7 @@ import {
   ExternalLinkIcon,
   NovaSetIcon,
   primaryButtonClasses,
+  safeHttpUrl,
   standardButtonClasses,
   useNovaSounds,
 } from '@tuwaio/nova-core';
@@ -693,7 +694,7 @@ const DefaultActionButton = forwardRef<HTMLButtonElement, ConnectModalActionButt
       className={cn(primaryButtonClasses, className)}
       {...props}
     >
-      {loading ? 'Loading...' : children}
+      {loading ? modalData.labels.loading : children}
     </button>
   ),
 );
@@ -782,6 +783,7 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
   } = useNovaConnect();
 
   const connectionError = useSatelliteConnectStore((store) => store.connectionError);
+  const connecting = useSatelliteConnectStore((store) => store.connecting);
   const connect = useSatelliteConnectStore((store) => store.connect);
   const activeConnection = useSatelliteConnectStore((store) => store.activeConnection);
 
@@ -791,6 +793,8 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
   const resetConnectionError = useSatelliteConnectStore((state) => state.resetConnectionError);
   // The tab of the list when a wallet was chosen
   const tabBeforeChoice = useRef<OrbitAdapter | undefined>(undefined);
+  // Tracks prior open state so programmatic closes clear connectionError without clearing unrelated errors on initial mount
+  const wasOpenRef = useRef(isConnectModalOpen);
   // Attempt counter and timer handles so unmount, reopen, Back, or close cancels stale connect transitions
   const connectAttemptRef = useRef(0);
   const closeTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -839,8 +843,10 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
     ],
   );
 
-  // Reset modal state when opened and cancel any pending close timers on open/close transitions
+  // Reset modal state when opened, cancel pending close timers on transitions, and clear connectionError on programmatic close
   useEffect(() => {
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = isConnectModalOpen;
     cancelConnectTimers();
     if (isConnectModalOpen) {
       setConnectModalContentType('connectors');
@@ -848,6 +854,8 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
       setActiveConnector(undefined);
       setImpersonatedAddress('');
       setIsConnected(false);
+    } else if (wasOpen) {
+      resetConnectionError?.();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isConnectModalOpen]);
@@ -1151,12 +1159,14 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
             if (handlers.onActionClick?.getWallet) {
               handlers.onActionClick.getWallet(modalData);
             } else {
-              play('externalLink');
-              window.open(
-                getNetworkData(selectedAdapter ?? (Object.keys(connectors!)[0] as OrbitAdapter))?.links?.choseWallet,
-                '_blank',
-                'noopener,noreferrer',
+              // Guard against missing/unsafe URLs so window.open never opens an about:blank tab.
+              const url = safeHttpUrl(
+                getNetworkData(selectedAdapter ?? (Object.keys(connectors ?? {})[0] as OrbitAdapter))?.links
+                  ?.choseWallet,
               );
+              if (!url) return;
+              play('externalLink');
+              window.open(url, '_blank', 'noopener,noreferrer');
             }
           },
         };
@@ -1169,12 +1179,12 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
             if (handlers.onActionClick?.about) {
               handlers.onActionClick.about(modalData);
             } else {
-              play('externalLink');
-              window.open(
-                getNetworkData(selectedAdapter ?? (Object.keys(connectors!)[0] as OrbitAdapter))?.links?.about,
-                '_blank',
-                'noopener,noreferrer',
+              const url = safeHttpUrl(
+                getNetworkData(selectedAdapter ?? (Object.keys(connectors ?? {})[0] as OrbitAdapter))?.links?.about,
               );
+              if (!url) return;
+              play('externalLink');
+              window.open(url, '_blank', 'noopener,noreferrer');
             }
           },
         };
@@ -1205,7 +1215,11 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
         return connectionError && selectedAdapter && activeConnector
           ? {
               title: labels.tryAgain,
+              // Disable Try again while a connection attempt is already in flight.
+              disabled: Boolean(connecting),
+              loading: Boolean(connecting),
               onClick: async () => {
+                if (connecting) return;
                 if (handlers.onActionClick?.connecting) {
                   await handlers.onActionClick.connecting(modalData);
                 } else {
@@ -1228,6 +1242,8 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
     connectors,
     impersonatedAddress,
     connectionError,
+    connecting,
+    activeConnection,
     handleConnect,
     activeConnector,
   ]);
