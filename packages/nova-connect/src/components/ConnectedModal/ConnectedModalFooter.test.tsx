@@ -25,7 +25,7 @@ vi.mock('../../satellite', () => ({
 import { ConnectedModalFooter, type ConnectedModalFooterProps } from './ConnectedModalFooter';
 
 const FooterRender = (
-  ConnectedModalFooter as unknown as { render: (props: ConnectedModalFooterProps, ref: null) => unknown }
+  ConnectedModalFooter as unknown as { render: (props: ConnectedModalFooterProps, ref?: null) => unknown }
 ).render;
 
 type AnyElement = ReactElement<Record<string, unknown>>;

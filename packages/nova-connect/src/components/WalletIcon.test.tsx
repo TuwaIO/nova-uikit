@@ -15,7 +15,8 @@ vi.mock('../hooks/useNovaConnectLabels', () => ({
 
 import { WalletIcon, type WalletIconProps } from './WalletIcon';
 
-const WalletIconRender = (WalletIcon as unknown as { render: (props: WalletIconProps, ref: null) => ReactNode }).render;
+const WalletIconRender = (WalletIcon as unknown as { render: (props: WalletIconProps, ref?: null) => ReactNode })
+  .render;
 
 function findElement(node: unknown, match: (element: ReactElement) => boolean): ReactElement | undefined {
   if (Array.isArray(node)) {
