@@ -285,13 +285,12 @@ const DefaultLoadingState: React.FC<LoadingStateProps> = ({ labels, className })
 
 const DefaultBalanceValue: React.FC<BalanceValueProps> = ({ balance, labels, className }) => {
   return (
+    // Avoid non-standard role="text" and prohibited aria-label on <p>; screen readers announce the sr-only span.
     <p
       className={cn(
         'novacon:flex novacon:items-center novacon:gap-1 novacon:text-sm novacon:font-mono novacon:text-[var(--tuwa-text-tertiary)]',
         className,
       )}
-      role="text"
-      aria-label={`${labels.walletBalance}: ${balance.value} ${balance.symbol}`}
     >
       <span aria-hidden="true">{balance.value}</span>
       <span aria-hidden="true">{balance.symbol}</span>
@@ -306,11 +305,7 @@ const DefaultBalanceValue: React.FC<BalanceValueProps> = ({ balance, labels, cla
 
 const DefaultEmptyState: React.FC<EmptyStateProps> = ({ labels, className }) => {
   return (
-    <p
-      className={cn('novacon:text-sm novacon:text-[var(--tuwa-text-tertiary)] novacon:opacity-75', className)}
-      role="text"
-      aria-label={labels.noBalanceAvailable}
-    >
+    <p className={cn('novacon:text-sm novacon:text-[var(--tuwa-text-tertiary)] novacon:opacity-75', className)}>
       <span aria-hidden="true">—</span>
       <span className="novacon:sr-only">{labels.noBalanceAvailable}</span>
     </p>
