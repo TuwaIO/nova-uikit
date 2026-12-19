@@ -207,6 +207,32 @@ describe('the connecting step', () => {
     expect(heading(tree)).toBe('Connecting to Trust Wallet Extension...');
   });
 
+  it('keeps invoking onStateChange, onSuccess, and onError after activeConnector is cleared and set again', () => {
+    const onStateChange = vi.fn();
+    const onSuccess = vi.fn();
+    const onError = vi.fn();
+    const customization = { handlers: { onStateChange, onSuccess, onError } };
+
+    renderConnecting({ activeConnector: 'metamask', isConnected: false, customization });
+    expect(onStateChange).toHaveBeenCalledWith('connecting', expect.objectContaining({ activeConnector: 'metamask' }));
+
+    onStateChange.mockClear();
+    // Clearing activeConnector must reset previous state without marking the mounted component unmounted
+    renderConnecting({ activeConnector: undefined, isConnected: false, customization });
+    expect(onStateChange).not.toHaveBeenCalled();
+
+    // Selecting a connector again must fire state callbacks normally
+    renderConnecting({ activeConnector: 'metamask', isConnected: false, customization });
+    expect(onStateChange).toHaveBeenCalledWith('connecting', expect.objectContaining({ activeConnector: 'metamask' }));
+
+    renderConnecting({ activeConnector: 'metamask', isConnected: true, customization });
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+
+    state.connectionError = { message: 'Failed', raw: {} };
+    renderConnecting({ activeConnector: 'metamask', isConnected: false, customization });
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
   // The modal on the wallet list
   const openModal = () => {
     state.modal = {

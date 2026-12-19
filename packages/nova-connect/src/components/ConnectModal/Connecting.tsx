@@ -604,14 +604,12 @@ export const Connecting = memo(
       const customConfig = customization?.config;
 
       /**
-       * Find the current connector configuration
-       */
-      /**
-       * Handle cleanup when activeConnector is cleared
+       * Reset tracked state when activeConnector is cleared without marking the mounted component unmounted.
        */
       useEffect(() => {
         if (!activeConnector) {
-          performDefaultCleanup();
+          prevStateRef.current = null;
+          prevStatusDataRef.current = null;
         }
       }, [activeConnector]);
 
@@ -763,7 +761,7 @@ export const Connecting = memo(
       });
 
       useEffect(() => {
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current || !activeConnector) return;
 
         if (prevStateRef.current !== connectionState) {
           onStateChanged(connectionState, statusData);
@@ -771,7 +769,7 @@ export const Connecting = memo(
         }
 
         prevStatusDataRef.current = statusData;
-      }, [connectionState, statusData]);
+      }, [activeConnector, connectionState, statusData]);
 
       useEffect(() => {
         isMountedRef.current = true;
