@@ -750,10 +750,13 @@ export const ConnectorsBlock = memo(
               const itemClasses =
                 customization?.classNames?.connectorItem?.({ itemData, blockData }) ??
                 cn(blockData.isTouch && 'novacon:flex-shrink-0');
+              // Include rdns/id (or index) so distinct wallets sharing a formatted name keep unique React keys.
+              const primaryConnector = itemData.group.connectors[0] as { rdns?: string; id?: string } | undefined;
+              const uniqueKey = primaryConnector?.rdns ?? primaryConnector?.id ?? String(itemData.index);
 
               return (
                 <CustomConnectorItem
-                  key={`${itemData.name}-${itemData.group.adapters.join('-')}`}
+                  key={`${itemData.name}-${itemData.group.adapters.join('-')}-${uniqueKey}`}
                   className={itemClasses}
                   role="listitem"
                   itemData={itemData}
