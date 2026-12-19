@@ -224,6 +224,30 @@ describe('wrappedExecuteTxAction pre-submit error handling', () => {
     await expect(wrappedUndef()).rejects.toBeUndefined();
     expect(toastMock).toHaveBeenCalledTimes(1);
   });
+
+  it('assigns unique toastIds when two pre-submit errors occur within the same millisecond', async () => {
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    try {
+      const executeTxAction = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('first failure'))
+        .mockRejectedValueOnce(new Error('second failure'));
+      const { executeTxAction: wrapped } = mountProvider({
+        initialTx: undefined,
+        executeTxAction,
+      });
+
+      await expect(wrapped()).rejects.toThrow('first failure');
+      await expect(wrapped()).rejects.toThrow('second failure');
+
+      expect(toastMock).toHaveBeenCalledTimes(2);
+      const firstId = (toastMock.mock.calls[0][1] as { toastId: string }).toastId;
+      const secondId = (toastMock.mock.calls[1][1] as { toastId: string }).toastId;
+      expect(firstId).not.toBe(secondId);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
 });
 
 describe('cross-tab closedToasts sync and wallet-switch toast dismissal', () => {

@@ -24,6 +24,7 @@ import { createContext, JSX, useCallback, useContext } from 'react';
 import { toast, ToastContentProps } from 'react-toastify';
 
 import { ToastValidationError, ToastValidationErrorCustomization } from '../components/ToastValidationError';
+import { nextPreSubmitToastId } from '../utils/preSubmitToastId';
 
 // =============================================================================
 // Shared constant — used by both the context and the ToastContainer in the provider.
@@ -135,7 +136,8 @@ export function useNovaTransactionsError(): {
           />
         ),
         {
-          toastId: `nova-pre-submit-${Date.now()}`,
+          // Append a monotonic counter so two errors thrown within the same millisecond do not share a toastId.
+          toastId: nextPreSubmitToastId(),
           type: 'error',
           containerId: VALIDATION_ERROR_CONTAINER_ID,
           closeOnClick: false,

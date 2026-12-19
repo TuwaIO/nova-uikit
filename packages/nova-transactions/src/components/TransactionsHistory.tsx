@@ -355,8 +355,12 @@ export function TransactionsHistory<T extends Transaction>({
       clearTimeout(errorTimerRef.current);
       errorTimerRef.current = setTimeout(() => setShowError(false), ERROR_DISPLAY_DURATION);
 
-      // Not the timer that hides it: when the next try cleared the error, the mark stayed on screen after the page had loaded
       return () => clearTimeout(showTimer);
+    } else if (!isError && wasError) {
+      // Clear the error indicator immediately when pagination recovers instead of waiting for the display timeout.
+      clearTimeout(errorTimerRef.current);
+      const hideTimer = setTimeout(() => setShowError(false), 0);
+      return () => clearTimeout(hideTimer);
     }
   }, [pagination?.isError]);
 

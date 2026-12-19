@@ -39,6 +39,7 @@ import {
 import { defaultLabels } from '../i18n/en';
 import { NovaTransactionsLabels } from '../i18n/types';
 import { CLOSED_TOASTS_STORAGE_KEY, closedToasts, rememberClosedToast } from '../utils/closedToasts';
+import { nextPreSubmitToastId } from '../utils/preSubmitToastId';
 import {
   isUserRejection,
   latestRecordOf,
@@ -245,7 +246,8 @@ export function NovaTransactionsProvider<T extends Transaction>({
           />
         ),
         {
-          toastId: `nova-pre-submit-${Date.now()}`,
+          // Append a monotonic counter so two errors thrown within the same millisecond do not share a toastId.
+          toastId: nextPreSubmitToastId(),
           type: 'error',
           containerId: VALIDATION_ERROR_CONTAINER_ID,
           closeOnClick: false,

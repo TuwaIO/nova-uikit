@@ -44,4 +44,22 @@ describe('useNovaTransactionsError', () => {
     expect(() => shown(undefined)).not.toThrow();
     expect(toast).toHaveBeenCalledTimes(2);
   });
+
+  it('assigns unique toastIds when two errors fire in the same millisecond', () => {
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    try {
+      render(() => {
+        const { showPreSubmitErrorToast } = useNovaTransactionsError();
+        showPreSubmitErrorToast(new Error('first'));
+        showPreSubmitErrorToast(new Error('second'));
+      }, {});
+
+      expect(toast).toHaveBeenCalledTimes(2);
+      const firstId = (toast.mock.calls[0][1] as { toastId: string }).toastId;
+      const secondId = (toast.mock.calls[1][1] as { toastId: string }).toastId;
+      expect(firstId).not.toBe(secondId);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
 });
