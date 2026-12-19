@@ -52,11 +52,13 @@ describe('web3IconImports', () => {
     },
   );
 
-  // XLM has only `mono` and CRV no `mono`: the library draws nothing for a style an icon does not have
+  // CRV has no `mono` variant: the library draws nothing for a style an icon does not have
   it('knows the bundled tokens that do not have all three styles', () => {
-    expect(web3TokenIconVariants.TokenXLM).toEqual(['mono']);
-    expect(web3TokenIconVariants.TokenCRV).not.toContain('mono');
+    expect(web3TokenIconVariants.TokenCRV).toEqual(['branded', 'background']);
     expect(web3TokenIconVariants.TokenUSDC).toBeUndefined();
+    for (const variants of Object.values(web3TokenIconVariants)) {
+      expect(variants.length).toBeLessThan(3);
+    }
   });
 
   it('leaves out the other token and exchange icons', () => {
