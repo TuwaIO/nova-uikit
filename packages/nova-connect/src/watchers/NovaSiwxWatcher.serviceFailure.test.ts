@@ -9,6 +9,7 @@ vi.mock('react', async (importOriginal) => {
 });
 
 const ADDRESS = '0x1234567890123456789012345678901234567890';
+const OTHER_ADDRESS = '0x9999999999999999999999999999999999999999';
 
 type Options = {
   signer: (message: string) => Promise<string>;
@@ -49,8 +50,17 @@ vi.mock('@tuwaio/siwx-react', () => ({
     (selector: (state: Record<string, unknown>) => unknown) => selector({ session, status: 'idle', reset }),
     { getState: () => ({ session, status: 'idle' }), setState: (state: unknown) => setState(state) },
   ),
-  isSessionMatchingConnection: () => false,
-  getSatelliteSiwxFields: () => ({ domain: 'app.tuwa.io', address: `eip155:1:${ADDRESS}`, chainId: 'eip155:1' }),
+  isSessionMatchingConnection: (candidate: { address?: string } | null, connection: { address?: string }) =>
+    Boolean(
+      candidate?.address &&
+      connection?.address &&
+      candidate.address.toLowerCase().endsWith(connection.address.toLowerCase()),
+    ),
+  getSatelliteSiwxFields: (connection: { address: string }) => ({
+    domain: 'app.tuwa.io',
+    address: `eip155:1:${connection.address}`,
+    chainId: 'eip155:1',
+  }),
 }));
 
 const { NovaSiwxServiceError, NovaSiwxWatcher } = await import('./NovaSiwxWatcher');
@@ -232,6 +242,27 @@ describe('NovaSiwxWatcher when the backend of the sign-in cannot answer', () => 
       expect(disconnect).toHaveBeenCalledWith('evm:metamask');
       await vi.advanceTimersByTimeAsync(60_000);
       expect(signIn).toHaveBeenCalledOnce();
+    });
+
+    it('clears retryTimer when the wallet returns to an account covered by the existing session', async () => {
+      const verifier = vi.fn(away);
+      session = { address: `eip155:1:${ADDRESS}`, chainId: 'eip155:1' };
+      activeConnection = {
+        ...wallet(),
+        address: OTHER_ADDRESS,
+      };
+      render(NovaSiwxWatcher, { verifier: verifier as never, getNonce: async () => 'nonce' });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(verifier).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(1);
+
+      // Wallet switches back to the covered session account before the 15s retry timer fires
+      activeConnection = wallet();
+      render(NovaSiwxWatcher, { verifier: verifier as never, getNonce: async () => 'nonce' });
+
+      expect(vi.getTimerCount()).toBe(0);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(verifier).toHaveBeenCalledTimes(1);
     });
   });
 });

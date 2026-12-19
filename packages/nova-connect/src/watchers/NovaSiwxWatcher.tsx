@@ -466,9 +466,8 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
       }
       // The wallet came back to the account of its session during a prompt for another one, which has nothing left to ask
       if (isCovered && askedAccount.current !== null && askedAccount.current !== promptKey) {
-        signInRun.current += 1;
-        stopSignIn.current?.(new SupersededSignInError('The wallet came back to its session'));
-        askedAccount.current = null;
+        // Clear any pending service-failure retry timer and stop handle so the superseded attempt cannot fire later.
+        stopActiveSignIn('The wallet came back to its session');
         lastPromptedAddress.current = null;
         useSiwxSessionStore.setState({ status: 'authenticated', session, error: null });
         return;

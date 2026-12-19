@@ -282,6 +282,17 @@ export function TrackingTxModal<T extends Transaction>({
     activeTx.tracker === TransactionTracker.Ethereum
   );
 
+  // Close the followed record as well when a speed-up leaves `followedTx.isTrackedModalOpen` true;
+  // otherwise `isOpen` remains true because it checks both `activeTx` and `followedTx`.
+  const closeModal = (txKey?: string) => {
+    const primaryKey = txKey ?? activeTx?.txKey;
+    onClose(primaryKey);
+    if (followedTx && followedTx.txKey !== primaryKey && followedTx.isTrackedModalOpen) {
+      onClose(followedTx.txKey);
+    }
+  };
+  const handleClose = () => closeModal(activeTx?.txKey);
+
   const handleRetry = () => {
     if (!canRetry || !foundAdapter?.retryTxAction || isRetryingRef.current) return;
 
@@ -332,7 +343,7 @@ export function TrackingTxModal<T extends Transaction>({
       retryResult = foundAdapter.retryTxAction({
         tx: retryParams,
         txKey: activeTx?.txKey ?? '',
-        onClose,
+        onClose: closeModal,
         executeTxAction: retryExecuteTxAction,
       });
     } catch (error: unknown) {
@@ -373,15 +384,6 @@ export function TrackingTxModal<T extends Transaction>({
   const CustomProgressIndicator = customization?.components?.ProgressIndicator;
   const CustomInfoBlock = customization?.components?.InfoBlock;
   const CustomErrorBlock = customization?.components?.ErrorBlock;
-
-  // Close the followed record as well when a speed-up leaves `followedTx.isTrackedModalOpen` true;
-  // otherwise `isOpen` remains true because it checks both `activeTx` and `followedTx`.
-  const handleClose = () => {
-    onClose(activeTx?.txKey);
-    if (followedTx && followedTx.txKey !== activeTx?.txKey && followedTx.isTrackedModalOpen) {
-      onClose(followedTx.txKey);
-    }
-  };
 
   if (!txToDisplay) return null;
 

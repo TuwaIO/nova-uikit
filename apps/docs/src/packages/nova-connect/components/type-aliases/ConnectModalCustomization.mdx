@@ -6,7 +6,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 > **ConnectModalCustomization** = `object`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx:275](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx#L275)
+Defined in: packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx:275
 
 Customization options of [ConnectModal](?path=/docs/packages-nova-connect-components-variables-connectmodal--docs).
 
@@ -16,7 +16,7 @@ Customization options of [ConnectModal](?path=/docs/packages-nova-connect-compon
 
 > `optional` **childComponents?**: `object`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx:514](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx#L514)
+Defined in: packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx:514
 
 Child component customizations
 
@@ -80,7 +80,7 @@ RememberWallet customization (the "Remember this wallet" checkbox under the wall
 
 > `optional` **classNames?**: `object`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx:311](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx#L311)
+Defined in: packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx:311
 
 Custom class name generators
 
@@ -360,7 +360,7 @@ The classes.
 
 > `optional` **components?**: `object`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx:277](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx#L277)
+Defined in: packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx:277
 
 Custom components
 
@@ -455,7 +455,7 @@ Custom title
 
 > `optional` **config?**: `object`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx:467](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx#L467)
+Defined in: packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx:467
 
 Configuration options
 
@@ -562,7 +562,7 @@ The label.
 
 > `optional` **handlers?**: `object`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx:403](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx#L403)
+Defined in: packages/nova-connect/src/components/ConnectModal/ConnectModal.tsx:403
 
 Custom event handlers
 
@@ -653,9 +653,9 @@ State of the modal.
 
 > `optional` **impersonate?**: (`modalData`) => `Promise`\<`void`\>
 
-Replaces "Connect" of the impersonation form. By default it checks the address, saves it to `localStorage`
-(`satellite-connect:impersonatedAddress`, through `impersonatedHelpers` of `@tuwaio/orbit-core`) and connects
-the impersonated connector.
+Replaces "Connect" of the impersonation form. By default it validates the address for the selected network,
+saves it to `localStorage` (`satellite-connect:impersonatedAddress` for EVM or
+`satellite-connect:impersonatedSolanaAddress` for Solana) and connects the impersonated connector.
 
 ###### Parameters
 

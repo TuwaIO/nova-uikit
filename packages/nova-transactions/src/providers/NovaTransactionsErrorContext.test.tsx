@@ -2,13 +2,16 @@ import type { ReactElement } from 'react';
 import type { ToastContentProps } from 'react-toastify';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
+const { toast, contextOverride } = vi.hoisted(() => ({
+  toast: vi.fn(),
+  contextOverride: { current: undefined as unknown },
+}));
 
 vi.mock('react', async () => ({
   ...(await vi.importActual<object>('react')),
   ...(await import('../testing/hookHarness')).hooks,
-  // Outside of a provider: what the context was made with
-  useContext: (context: { _currentValue: unknown }) => context._currentValue,
+  // Outside of a provider: what the context was made with, unless overridden by a test
+  useContext: (context: { _currentValue: unknown }) => contextOverride.current ?? context._currentValue,
 }));
 vi.mock('react-toastify', async (importActual) => ({ ...(await importActual<object>()), toast }));
 
@@ -25,6 +28,7 @@ function shown(error: unknown, options?: { title?: string; message?: string }) {
 describe('useNovaTransactionsError', () => {
   beforeEach(() => {
     toast.mockClear();
+    contextOverride.current = undefined;
   });
 
   it('shows the error in its own words', () => {
@@ -61,5 +65,26 @@ describe('useNovaTransactionsError', () => {
     } finally {
       nowSpy.mockRestore();
     }
+  });
+
+  it('skips duplicate toast when markPreSubmitErrorTold reports the error was already shown by the provider', () => {
+    const seen = new WeakSet<object>();
+    const markPreSubmitErrorTold = vi.fn((error: unknown) => {
+      if (typeof error !== 'object' || error === null) return false;
+      if (seen.has(error)) return true;
+      seen.add(error);
+      return false;
+    });
+    contextOverride.current = { enabled: true, markPreSubmitErrorTold };
+    const err = new Error('Shared dedupe error');
+
+    render(() => {
+      const { showPreSubmitErrorToast } = useNovaTransactionsError();
+      showPreSubmitErrorToast(err);
+      showPreSubmitErrorToast(err);
+    }, {});
+
+    expect(markPreSubmitErrorTold).toHaveBeenCalledTimes(2);
+    expect(toast).toHaveBeenCalledTimes(1);
   });
 });

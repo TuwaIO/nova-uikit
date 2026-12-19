@@ -7,7 +7,7 @@ import { TrackingTxModal } from '../components/TrackingTxModal/TrackingTxModal';
 import { defaultLabels } from '../i18n/en';
 import { ukrainianLabels } from '../i18n/ua';
 import { chineseLabels } from '../i18n/zh';
-import { VALIDATION_ERROR_CONTAINER_ID } from './NovaTransactionsErrorContext';
+import { NovaTransactionsErrorContext, VALIDATION_ERROR_CONTAINER_ID } from './NovaTransactionsErrorContext';
 
 const { toastMock } = vi.hoisted(() => ({
   toastMock: Object.assign(vi.fn(), {
@@ -247,6 +247,39 @@ describe('wrappedExecuteTxAction pre-submit error handling', () => {
     } finally {
       nowSpy.mockRestore();
     }
+  });
+
+  it('shows exactly one pre-submit error toast when a TrackingTxModal retry fails inside NovaTransactionsProvider', async () => {
+    const retryError = new Error('Pre-submit validation failed on retry');
+    const executeTxAction = vi.fn().mockRejectedValue(retryError);
+    const tree = render(
+      NovaTransactionsProvider as (props: Props) => unknown,
+      {
+        adapter: [],
+        transactionsPool: {},
+        initialTx: { lastTxKey: '0xold' } as Props['initialTx'],
+        closeTxTrackedModal: () => undefined,
+        executeTxAction,
+      } as Props,
+    );
+
+    const errorProvider = findElements(tree, (element) => element.type === NovaTransactionsErrorContext.Provider)[0];
+    const errorCtx = errorProvider?.props as {
+      value: { markPreSubmitErrorTold?: (error: unknown) => boolean };
+    };
+    const modal = findElements(tree, (element) => element.type === TrackingTxModal)[0];
+    const wrapped = (modal?.props as { executeTxAction: (...args: unknown[]) => Promise<void> }).executeTxAction;
+
+    expect(typeof errorCtx?.value?.markPreSubmitErrorTold).toBe('function');
+
+    // Simulate TrackingTxModal retry calling wrappedExecuteTxAction and checking the shared dedupe guard on catch
+    try {
+      await wrapped();
+    } catch (caught) {
+      expect(errorCtx.value.markPreSubmitErrorTold!(caught)).toBe(true);
+    }
+
+    expect(toastMock).toHaveBeenCalledTimes(1);
   });
 });
 

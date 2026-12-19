@@ -58,6 +58,11 @@ export type NovaTransactionsErrorContextValue = {
    * @defaultValue `true`
    */
   enabled: boolean;
+  /**
+   * Optional provider-owned deduplication guard that records an error object and returns `true`
+   * if a pre-submit toast has already been shown for that exact error instance.
+   */
+  markPreSubmitErrorTold?: (error: unknown) => boolean;
 };
 
 const defaultContextValue: NovaTransactionsErrorContextValue = { enabled: true };
@@ -113,10 +118,13 @@ export const NovaTransactionsErrorContext = createContext<NovaTransactionsErrorC
 export function useNovaTransactionsError(): {
   showPreSubmitErrorToast: (error: unknown, options?: { title?: string; message?: string }) => void;
 } {
-  const { customization, enabled } = useContext(NovaTransactionsErrorContext);
+  const { customization, enabled, markPreSubmitErrorTold } = useContext(NovaTransactionsErrorContext);
 
   const showPreSubmitErrorToast = useCallback(
     (error: unknown, options?: { title?: string; message?: string }) => {
+      // Share pre-submit deduplication with NovaTransactionsProvider so a failed retry that throws
+      // through wrappedExecuteTxAction and propagates to TrackingTxModal renders only one toast.
+      if (markPreSubmitErrorTold?.(error)) return;
       if (!enabled) return;
 
       const message = error instanceof Error ? error.message : String(error);
@@ -144,7 +152,7 @@ export function useNovaTransactionsError(): {
         },
       );
     },
-    [enabled, customization],
+    [enabled, customization, markPreSubmitErrorTold],
   );
 
   return { showPreSubmitErrorToast };

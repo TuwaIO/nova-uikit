@@ -483,4 +483,48 @@ describe('TrackingTxModal actions', () => {
     expect(closeBtn!.props).toMatchObject({ type: 'button' });
     expect((closeBtn!.props as Record<string, unknown>).onClick).toBeUndefined();
   });
+
+  it('passes a close handler to retryTxAction that closes both activeTx and an open followedTx', () => {
+    const NEW = '0xnew';
+    const onClose = vi.fn();
+    const retryTxAction = vi.fn(({ onClose: closeFromRetry }) => {
+      closeFromRetry(NEW);
+    });
+    const retryAdapter = { ...adapter, retryTxAction } as unknown as TxAdapter<EvmTransaction>;
+    const oldTx = {
+      ...base,
+      txKey: OLD,
+      pending: false,
+      status: TransactionStatus.Replaced,
+      replacedTxHash: NEW,
+      replacedReason: 'repriced',
+      isTrackedModalOpen: true,
+    };
+    const failedNewTx = {
+      ...base,
+      txKey: NEW,
+      pending: false,
+      status: TransactionStatus.Failed,
+      isError: true,
+      isTrackedModalOpen: true,
+    };
+
+    const tree = TrackingTxModal({
+      adapter: retryAdapter,
+      initialTx,
+      connectedWalletAddress: WALLET,
+      transactionsPool: { [OLD]: oldTx, [NEW]: failedNewTx } as never,
+      executeTxAction: vi.fn(),
+      onClose,
+      onOpenAllTransactions: vi.fn(),
+    });
+
+    const onRetry = findRetryHandler(tree);
+    expect(onRetry).toBeDefined();
+    onRetry!();
+
+    expect(onClose).toHaveBeenCalledWith(NEW);
+    expect(onClose).toHaveBeenCalledWith(OLD);
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
 });

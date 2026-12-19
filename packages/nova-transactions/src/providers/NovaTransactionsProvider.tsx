@@ -204,7 +204,18 @@ export function NovaTransactionsProvider<T extends Transaction>({
   const mergedLabels = useMemo(() => deepMerge(defaultLabels, labels || {}), [labels]);
   useOfferLabels(mergedLabels);
 
-  const toldPreSubmitErrors = useRef(new WeakSet<object>());
+  const [toldPreSubmitErrors] = useState(() => new WeakSet<object>());
+  const markPreSubmitErrorTold = useCallback(
+    (error: unknown): boolean => {
+      // A failed Retry reaches both the provider wrapper and TrackingTxModal; sharing this WeakSet
+      // via NovaTransactionsErrorContext ensures the same thrown error renders only a single toast.
+      if (typeof error !== 'object' || error === null) return false;
+      if (toldPreSubmitErrors.has(error)) return true;
+      toldPreSubmitErrors.add(error);
+      return false;
+    },
+    [toldPreSubmitErrors],
+  );
   // Read when something happens: an object written in place of the prop must not renew what the modals are given
   const soundsRef = useRef(sounds);
   useEffect(() => {
@@ -221,12 +232,8 @@ export function NovaTransactionsProvider<T extends Transaction>({
    * enters the store pool (i.e., while `initialTx` is still `undefined`).
    */
   const showPreSubmitErrorToast = useCallback(
-    (error: unknown) => {
-      // A failed Retry comes here from the provider and from the modal around it, which alone sees what fails before it
-      if (typeof error === 'object' && error !== null) {
-        if (toldPreSubmitErrors.current.has(error)) return;
-        toldPreSubmitErrors.current.add(error);
-      }
+    (error: unknown, options?: { title?: string; message?: string }) => {
+      if (markPreSubmitErrorTold(error)) return;
       playNovaSound('error', soundsRef.current);
       if (!enabledFeatures.validationErrorToast) return;
 
@@ -239,9 +246,10 @@ export function NovaTransactionsProvider<T extends Transaction>({
         (props: ToastContentProps) => (
           <ToastValidationError
             {...props}
-            message={message}
+            message={options?.message ?? message}
             rawError={rawError}
             fieldName={fieldName}
+            title={options?.title}
             customization={customization?.validationErrorToast}
           />
         ),
@@ -254,7 +262,7 @@ export function NovaTransactionsProvider<T extends Transaction>({
         },
       );
     },
-    [enabledFeatures.validationErrorToast, customization?.validationErrorToast],
+    [enabledFeatures.validationErrorToast, customization?.validationErrorToast, markPreSubmitErrorTold],
   );
 
   /**
@@ -474,8 +482,9 @@ export function NovaTransactionsProvider<T extends Transaction>({
     () => ({
       customization: customization?.validationErrorToast,
       enabled: enabledFeatures.validationErrorToast,
+      markPreSubmitErrorTold,
     }),
-    [customization?.validationErrorToast, enabledFeatures.validationErrorToast],
+    [customization?.validationErrorToast, enabledFeatures.validationErrorToast, markPreSubmitErrorTold],
   );
 
   return (
