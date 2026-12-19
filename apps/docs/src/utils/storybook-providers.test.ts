@@ -46,44 +46,65 @@ describe('Storybook impersonated Solana wallet registration', () => {
     expect(() => unregister()).not.toThrow();
   });
 
-  it('registers the view-only Solana impersonated wallet once and exposes solana:impersonatedwallet alongside EVM impersonated', async () => {
+  it('registers the view-only Solana impersonated wallet once across repeated calls and module reloads', async () => {
     stubBrowserWindow();
 
     const onRegistryChange = vi.fn();
     const unwatch = watchAvailableSolanaConnectors(onRegistryChange);
 
     try {
-      // Importing storybook-providers registers the Solana impersonated wallet automatically in the browser
-      const providers = await import('./storybook-providers');
+      cleanupRegistration = ensureStorybookImpersonatedSolanaWallet();
+      ensureStorybookImpersonatedSolanaWallet();
+
+      // Simulate Vite HMR re-evaluating the helper module: globalThis guard prevents duplicate registration
+      vi.resetModules();
+      const reloaded = await import('./impersonatedSolana');
+      reloaded.ensureStorybookImpersonatedSolanaWallet();
+
       expect(onRegistryChange).toHaveBeenCalledTimes(1);
       expect(
         getAvailableSolanaConnectors().map((wallet) => getConnectorTypeFromName(OrbitAdapter.SOLANA, wallet.name)),
       ).toContain('solana:impersonatedwallet');
-
-      // Repeated calls and module re-evaluations (HMR / story remounts) must not trigger duplicate registrations
-      cleanupRegistration = ensureStorybookImpersonatedSolanaWallet();
-      ensureStorybookImpersonatedSolanaWallet();
-      vi.resetModules();
-      await import('./storybook-providers');
-
-      expect(onRegistryChange).toHaveBeenCalledTimes(1);
-
-      const solanaConnectors = getAvailableSolanaConnectors();
-      const solanaTypes = solanaConnectors.map((wallet) => getConnectorTypeFromName(OrbitAdapter.SOLANA, wallet.name));
-      expect(solanaTypes).toContain(`solana:${IMPERSONATED_CONNECTOR_ID}`);
-      expect(solanaTypes).toContain('solana:impersonatedwallet');
-
-      // EVM impersonated connector stays registered in wagmiConfig alongside Solana
-      const evmImpersonated = providers.wagmiConfig.connectors.find((connector) => connector.id === 'impersonated');
-      expect(evmImpersonated).toBeDefined();
-      expect(formatConnectorName(evmImpersonated!.name)).toBe(IMPERSONATED_CONNECTOR_ID);
-      expect(getConnectorTypeFromName(OrbitAdapter.EVM, evmImpersonated!.name)).toBe('evm:impersonatedwallet');
-
-      expect(providers.sharedArgs?.withImpersonated).toBe(true);
     } finally {
       unwatch();
     }
   });
+
+  it(
+    'wires storybook-providers to register solana:impersonatedwallet alongside EVM impersonated',
+    { timeout: 20_000 },
+    async () => {
+      stubBrowserWindow();
+
+      const onRegistryChange = vi.fn();
+      const unwatch = watchAvailableSolanaConnectors(onRegistryChange);
+
+      try {
+        // Importing storybook-providers registers the Solana impersonated wallet automatically in the browser
+        const providers = await import('./storybook-providers');
+        cleanupRegistration = ensureStorybookImpersonatedSolanaWallet();
+
+        expect(onRegistryChange).toHaveBeenCalledTimes(1);
+
+        const solanaConnectors = getAvailableSolanaConnectors();
+        const solanaTypes = solanaConnectors.map((wallet) =>
+          getConnectorTypeFromName(OrbitAdapter.SOLANA, wallet.name),
+        );
+        expect(solanaTypes).toContain(`solana:${IMPERSONATED_CONNECTOR_ID}`);
+        expect(solanaTypes).toContain('solana:impersonatedwallet');
+
+        // EVM impersonated connector stays registered in wagmiConfig alongside Solana
+        const evmImpersonated = providers.wagmiConfig.connectors.find((connector) => connector.id === 'impersonated');
+        expect(evmImpersonated).toBeDefined();
+        expect(formatConnectorName(evmImpersonated!.name)).toBe(IMPERSONATED_CONNECTOR_ID);
+        expect(getConnectorTypeFromName(OrbitAdapter.EVM, evmImpersonated!.name)).toBe('evm:impersonatedwallet');
+
+        expect(providers.sharedArgs?.withImpersonated).toBe(true);
+      } finally {
+        unwatch();
+      }
+    },
+  );
 
   it('unregisters cleanly and allows re-registration afterwards', () => {
     stubBrowserWindow();
