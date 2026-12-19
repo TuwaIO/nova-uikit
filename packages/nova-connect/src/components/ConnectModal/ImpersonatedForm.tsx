@@ -505,7 +505,7 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
      * Resolve domain name to address
      */
     const resolveDomainName = useCallback(
-      async (domainName: string): Promise<string | null> => {
+      async (domainName: string, run: number): Promise<string | null> => {
         if (!supportsNameResolution || !adapter?.getAddress) {
           return null;
         }
@@ -526,7 +526,10 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
           console.warn(`Failed to resolve ${domainName}:`, error);
           return null;
         } finally {
-          setIsResolving(false);
+          // Only clear isResolving if no newer validation run superseded this lookup.
+          if (run === validationRun.current) {
+            setIsResolving(false);
+          }
         }
       },
       [supportsNameResolution, adapter, effectiveAdapter],
@@ -599,7 +602,7 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
           }
 
           // Try to resolve the domain name
-          const resolved = await resolveDomainName(value);
+          const resolved = await resolveDomainName(value, run);
           if (run !== validationRun.current) return null;
           if (!resolved || !isValidImpersonatedAddress(resolved, effectiveAdapter)) {
             const error = labels.impersonateAddressNotCorrect;
@@ -689,6 +692,7 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
         // What was resolved belongs to the old text: Connect impersonated it while the new name was being looked up
         setResolvedAddress(null);
         setImpersonatedAddress('');
+        setIsResolving(false);
 
         // Clear error immediately if user is typing valid input for the selected adapter
         if (newValue.trim() && connectionError) {
@@ -733,15 +737,19 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
 
           setInputValue(pastedValue);
           setHasInteracted(true);
+          // Clear stale resolved/impersonated state immediately so Connect cannot use the old address while validating.
+          setResolvedAddress(null);
+          setImpersonatedAddress('');
+          setIsResolving(false);
 
           // Trigger immediate validation for pasted content
           triggerValidation(pastedValue, true);
 
           // Call custom handler
-          customHandlers?.onInputPaste?.(pastedValue, resolvedAddress);
+          customHandlers?.onInputPaste?.(pastedValue, null);
         }
       },
-      [triggerValidation, customHandlers, resolvedAddress],
+      [triggerValidation, customHandlers, setImpersonatedAddress],
     );
 
     /**

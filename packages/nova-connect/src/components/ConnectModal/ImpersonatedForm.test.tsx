@@ -299,5 +299,68 @@ describe('ImpersonateForm', () => {
         expect.objectContaining({ message: defaultLabels.impersonateAddressConnected }),
       );
     });
+
+    it('clears resolvedAddress and impersonatedAddress immediately on paste before async validation completes', async () => {
+      vi.useFakeTimers();
+      const getAddress = vi.fn(() => new Promise<string>(() => undefined));
+      store.getAdapter = () => ({ getAddress, getName: vi.fn() });
+      const setImpersonatedAddress = vi.fn();
+      const props = {
+        impersonatedAddress: ADDRESS,
+        setImpersonatedAddress,
+        selectedAdapter: OrbitAdapter.EVM,
+      } as ImpersonateFormProps;
+
+      const input = findInput(render(component, props));
+      const preventDefault = vi.fn();
+      (input?.props.onPaste as (event: unknown) => void)({
+        preventDefault,
+        clipboardData: { getData: () => 'newname.eth' },
+      });
+
+      expect(preventDefault).toHaveBeenCalledTimes(1);
+      expect(setImpersonatedAddress).toHaveBeenCalledWith('');
+    });
+
+    it('keeps isResolving true when an earlier superseded domain lookup finishes while a newer lookup is pending', async () => {
+      vi.useFakeTimers();
+      let finishFirst!: (address: string) => void;
+      let finishSecond!: (address: string) => void;
+      const getAddress = vi.fn((name: string) =>
+        name === 'first.eth'
+          ? new Promise<string>((resolve) => {
+              finishFirst = resolve;
+            })
+          : new Promise<string>((resolve) => {
+              finishSecond = resolve;
+            }),
+      );
+      store.getAdapter = () => ({ getAddress, getName: vi.fn() });
+      const props = {
+        impersonatedAddress: '',
+        setImpersonatedAddress: vi.fn(),
+        selectedAdapter: OrbitAdapter.EVM,
+      } as ImpersonateFormProps;
+
+      // Start first.eth lookup
+      type(props, 'first.eth');
+      await vi.advanceTimersByTimeAsync(600);
+
+      // Supersede with second.eth lookup
+      type(props, 'second.eth');
+      await vi.advanceTimersByTimeAsync(600);
+
+      // First lookup settles while second is still pending -> isResolving must stay true
+      finishFirst(ADDRESS);
+      await vi.advanceTimersByTimeAsync(0);
+      const whileSecondPending = collectElements(render(component, props)).find((el) => 'isResolving' in el.props);
+      expect(whileSecondPending?.props.isResolving).toBe(true);
+
+      // Second lookup settles -> isResolving clears to false
+      finishSecond(OTHER);
+      await vi.advanceTimersByTimeAsync(0);
+      const afterSecondSettled = collectElements(render(component, props)).find((el) => 'isResolving' in el.props);
+      expect(afterSecondSettled?.props.isResolving).toBe(false);
+    });
   });
 });
