@@ -32,6 +32,7 @@ import {
 import { novaConnectLabels, novaTransactionsLabels } from '../../i18n/novaLabels';
 import { useStorybookLocale } from '../../i18n/useStorybookLocale';
 import { connectedWalletTransactionsMock } from './connectedWalletTransactionsMock';
+import { ensureStorybookImpersonatedSolanaWallet } from './impersonatedSolana';
 
 // ============================================================================
 // App Configuration
@@ -76,6 +77,9 @@ export const wagmiConfig = createConfig({
   // installed wallets (EIP-6963)
   storage: createStorage({ storage: noopStorage }),
 });
+
+// Register the view-only Solana impersonated wallet once in the browser before the adapter reads connectors
+ensureStorybookImpersonatedSolanaWallet();
 
 // Created once: `SatelliteConnectProvider` passes a new `adapter` value to its store on every change
 const satelliteAdapters = [
