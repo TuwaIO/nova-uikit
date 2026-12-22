@@ -1,4 +1,4 @@
-import { useSiwxSessionStore } from '@tuwaio/siwx-react';
+import { SIGN_IN_INTERRUPTED, useSiwxSessionStore } from '@tuwaio/siwx-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NovaConnectProviderContext } from '../hooks/useNovaConnect';
@@ -124,6 +124,19 @@ const mount = (props: Parameters<typeof NovaSiwxWatcher>[0] = { verifier: verifi
   provideContext(SatelliteStoreContext as object, { getState: () => ({ setConnectionGate }) });
   provideContext(NovaConnectProviderContext as object, { setIsWaitingForSignature });
   render(NovaSiwxWatcher, props);
+};
+
+/**
+ * The next sign-in, interrupted by a sign-out of the app or by a sign-in of its own. `signIn` of `@tuwaio/siwx-react`
+ * leaves the store to them, and tells its caller once the wallet has answered.
+ */
+const interruptedSignIn = () => {
+  let tell: (() => void) | undefined;
+  signIn.mockImplementationOnce(async ({ onError }: Options) => {
+    useSiwxSessionStore.getState().setSigning();
+    tell = () => onError?.(SIGN_IN_INTERRUPTED);
+  });
+  return { walletAnswers: () => tell!() };
 };
 
 describe('NovaSiwxWatcher at the connection gate', () => {
@@ -261,6 +274,41 @@ describe('NovaSiwxWatcher at the connection gate', () => {
     await expect(gate!(walletOf(FIRST), { isRestore: false })).resolves.toBeUndefined();
     expect(console.warn).toHaveBeenCalled();
     expect(signIn).not.toHaveBeenCalled();
+  });
+
+  // The session of the active wallet used to be written back, and the person was signed in again
+  it('refuses a wallet when the person signed out meanwhile, and leaves them signed out', async () => {
+    const destroyer = vi.fn(async () => undefined);
+    const onError = vi.fn();
+    signedInAs(FIRST);
+    activeConnection = walletOf(FIRST);
+    mount({ verifier: verifier as never, destroyer, onError });
+    const { walletAnswers } = interruptedSignIn();
+    const refusal = refusalOf(gate!(walletOf(SECOND), { isRestore: false }));
+
+    useSiwxSessionStore.getState().reset();
+    walletAnswers();
+
+    expect(await refusal).toBe(SIGN_IN_INTERRUPTED);
+    expect(useSiwxSessionStore.getState()).toMatchObject({ status: 'idle', session: null });
+    expect(destroyer).not.toHaveBeenCalled();
+    expect(onError.mock.calls).toEqual([[SIGN_IN_INTERRUPTED]]);
+  });
+
+  // The session of that sign-in used to be cleared
+  it('refuses a wallet when the app signed another one in meanwhile, and leaves it signed in', async () => {
+    const onError = vi.fn();
+    mount({ verifier: verifier as never, onError });
+    const { walletAnswers } = interruptedSignIn();
+    const refusal = refusalOf(gate!(walletOf(FIRST), { isRestore: false }));
+
+    signedInAs(SECOND);
+    walletAnswers();
+
+    expect(await refusal).toBe(SIGN_IN_INTERRUPTED);
+    expect(useSiwxSessionStore.getState().status).toBe('authenticated');
+    expect(useSiwxSessionStore.getState().session?.address).toBe(`eip155:1:${SECOND}`);
+    expect(onError).not.toHaveBeenCalled();
   });
 
   // A wallet that never answers used to hold up every wallet after it
@@ -501,6 +549,38 @@ describe('NovaSiwxWatcher with a wallet that is already connected', () => {
     expect(useSiwxSessionStore.getState().session?.address).toBe(`eip155:1:${FIRST}`);
     expect(signIn).toHaveBeenCalledOnce();
     expect(disconnect).not.toHaveBeenCalled();
+  });
+
+  it('disconnects the wallet when the person signed out during its prompt, and leaves them signed out', async () => {
+    signedInAs(FIRST);
+    activeConnection = walletOf(SECOND);
+    const { walletAnswers } = interruptedSignIn();
+    mount(props);
+
+    useSiwxSessionStore.getState().reset();
+    walletAnswers();
+    await flush();
+
+    expect(disconnect).toHaveBeenCalledExactlyOnceWith('evm:rabby');
+    expect(useSiwxSessionStore.getState()).toMatchObject({ status: 'idle', session: null });
+  });
+
+  it('leaves the wallet to a sign-in of the app started during its prompt, and asks again only if that fails', async () => {
+    activeConnection = walletOf(FIRST);
+    const { walletAnswers } = interruptedSignIn();
+    mount(props);
+    render(NovaSiwxWatcher, props);
+
+    walletAnswers();
+    await flush();
+    render(NovaSiwxWatcher, props);
+    expect(useSiwxSessionStore.getState().status).toBe('signing');
+    expect(disconnect).not.toHaveBeenCalled();
+    expect(signIn).toHaveBeenCalledOnce();
+
+    useSiwxSessionStore.getState().setError('The app could not sign it in');
+    render(NovaSiwxWatcher, props);
+    expect(signIn).toHaveBeenCalledTimes(2);
   });
 
   // The key used to be taken before the check: a verifier that came later never asked the wallet

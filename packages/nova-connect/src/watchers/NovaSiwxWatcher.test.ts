@@ -32,7 +32,8 @@ vi.mock('../satellite', () => ({
     selector({ activeConnection, isAutoConnectFinished, disconnect }),
 }));
 
-vi.mock('@tuwaio/siwx-react', () => ({
+vi.mock('@tuwaio/siwx-react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tuwaio/siwx-react')>()),
   useSiwx: () => ({ signIn }),
   useSiwxSessionStore: Object.assign(
     (selector: (state: Record<string, unknown>) => unknown) => selector({ session, status, reset }),

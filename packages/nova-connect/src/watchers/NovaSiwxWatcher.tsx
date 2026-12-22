@@ -3,7 +3,13 @@
  */
 
 import type { MinimalSatelliteConnection, SatelliteSiwxFieldOptions, UseSiwxSignInOptions } from '@tuwaio/siwx-react';
-import { getSatelliteSiwxFields, isSessionMatchingConnection, useSiwx, useSiwxSessionStore } from '@tuwaio/siwx-react';
+import {
+  getSatelliteSiwxFields,
+  isSessionMatchingConnection,
+  SIGN_IN_INTERRUPTED,
+  useSiwx,
+  useSiwxSessionStore,
+} from '@tuwaio/siwx-react';
 import { useContext, useEffect, useEffectEvent, useRef } from 'react';
 
 import { NovaConnectProviderContext } from '../hooks/useNovaConnect';
@@ -361,14 +367,26 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
           },
           // In the same tick as the error `signIn` has left in the store: a render in between took the session as ended
           onError: (message) => {
-            const keptSession =
-              !!sessionBefore && (isServiceDown || !isSessionOf(sessionBefore, connection, fields.address));
-            if (keptSession) {
-              useSiwxSessionStore.setState({ status: 'authenticated', session: sessionBefore, error: null });
-            } else if (sessionBefore) {
-              destroySession();
-            } else {
-              resetSession();
+            // The app signed out or started a sign-in of its own meanwhile, and the store holds what that left: the
+            // session before, written back, would undo the sign-out
+            const isInterrupted = message === SIGN_IN_INTERRUPTED;
+            if (isInterrupted && useSiwxSessionStore.getState().status !== 'idle') {
+              // That sign-in answers for itself. A connected wallet it leaves without a session is asked again
+              if (!isConnectingWallet) lastPromptedAddress.current = null;
+              reject(new SupersededSignInError(message));
+              return;
+            }
+            // After a sign-out there is nothing left to put right
+            if (!isInterrupted) {
+              const keptSession =
+                !!sessionBefore && (isServiceDown || !isSessionOf(sessionBefore, connection, fields.address));
+              if (keptSession) {
+                useSiwxSessionStore.setState({ status: 'authenticated', session: sessionBefore, error: null });
+              } else if (sessionBefore) {
+                destroySession();
+              } else {
+                resetSession();
+              }
             }
             console.warn('[NovaSiwxWatcher] SIWX authentication rejected or failed:', message);
             onError?.(message);
