@@ -4,7 +4,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # NovaSiwxWatcherProps
 
-Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:49](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L49)
+Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:55](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L55)
 
 Props of [NovaSiwxWatcher](?path=/docs/packages-nova-connect-connect-functions-novasiwxwatcher--docs) (the `siwx` prop of `NovaConnectProvider`): the sign-in callbacks and the SIWX
 message fields of `getSatelliteSiwxFields` from `@tuwaio/siwx-react` (`domain`, `uri`, `statement`, and so on).
@@ -19,7 +19,7 @@ message fields of `getSatelliteSiwxFields` from `@tuwaio/siwx-react` (`domain`, 
 
 > `optional` **destroyer?**: () => `Promise`\<`void`\>
 
-Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:97](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L97)
+Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:103](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L103)
 
 Optional callback triggered when the wallet disconnects or when `signOut` is called.
 Useful for hitting a `/logout` endpoint to clear the backend cookie.
@@ -34,7 +34,7 @@ Useful for hitting a `/logout` endpoint to clear the backend cookie.
 
 > `optional` **enabled?**: `boolean`
 
-Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:51](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L51)
+Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:57](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L57)
 
 Whether to ask connected wallets to sign in (default: `true`)
 
@@ -44,7 +44,7 @@ Whether to ask connected wallets to sign in (default: `true`)
 
 > `optional` **endSessionOnlyAfterDisconnect?**: `boolean`
 
-Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:85](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L85)
+Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:91](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L91)
 
 Whether only the disconnect of a wallet clears the session (default: `false`).
 
@@ -66,7 +66,7 @@ Whether only the disconnect of a wallet clears the session (default: `false`).
 
 > `optional` **getNonce?**: () => `Promise`\<`string`\>
 
-Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:87](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L87)
+Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:93](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L93)
 
 Fetches the nonce of the SIWX message from your backend. Throw [NovaSiwxServiceError](?path=/docs/packages-nova-connect-connect-classes-novasiwxserviceerror--docs) when it cannot answer.
 
@@ -80,7 +80,7 @@ Fetches the nonce of the SIWX message from your backend. Throw [NovaSiwxServiceE
 
 > `optional` **onError?**: `UseSiwxSignInOptions`\[`"onError"`\]
 
-Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:101](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L101)
+Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:107](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L107)
 
 Optional callback triggered if SIWX signing or verification fails
 
@@ -90,7 +90,7 @@ Optional callback triggered if SIWX signing or verification fails
 
 > `optional` **onSuccess?**: `UseSiwxSignInOptions`\[`"onSuccess"`\]
 
-Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:99](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L99)
+Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:105](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L105)
 
 Optional callback triggered immediately after successful SIWX authentication
 
@@ -100,7 +100,7 @@ Optional callback triggered immediately after successful SIWX authentication
 
 > `optional` **sessionScope?**: [`NovaSiwxSessionScope`](?path=/docs/packages-nova-connect-connect-type-aliases-novasiwxsessionscope--docs)
 
-Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:69](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L69)
+Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:75](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L75)
 
 What the session belongs to (default: `'chain'`).
 
@@ -124,7 +124,7 @@ account of the session, or without a session, the session is cleared as well, an
 
 > `optional` **verifier?**: `UseSiwxSignInOptions`\[`"verifier"`\]
 
-Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:92](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L92)
+Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:98](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L98)
 
 Verifies the signed message on your backend (required for the sign-in). Throw [NovaSiwxServiceError](?path=/docs/packages-nova-connect-connect-classes-novasiwxserviceerror--docs) when it cannot
 answer: `null`, or any other error, says the signature was refused and disconnects the wallet.
