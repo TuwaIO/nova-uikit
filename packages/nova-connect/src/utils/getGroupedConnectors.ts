@@ -35,8 +35,6 @@ export interface GetGroupedConnectorsParams {
 type ProcessedConnector = {
   name: string;
   icon?: string;
-  rdns?: string;
-  id?: string;
   adapter: OrbitAdapter;
   originalConnector: Connector;
 };
@@ -74,17 +72,9 @@ function processConnector(connector: unknown, adapter: OrbitAdapter): ProcessedC
     }
   }
 
-  const rdns =
-    typeof connectorObj.rdns === 'string' && connectorObj.rdns.trim()
-      ? connectorObj.rdns.trim().toLowerCase()
-      : undefined;
-  const id = typeof connectorObj.id === 'string' && connectorObj.id.trim() ? connectorObj.id.trim() : undefined;
-
   return {
     name: connectorObj.name,
     icon: iconValue,
-    rdns,
-    id,
     adapter,
     originalConnector: connectorObj as Connector,
   };
@@ -92,8 +82,9 @@ function processConnector(connector: unknown, adapter: OrbitAdapter): ProcessedC
 
 /**
  * Groups connectors of all adapters by wallet: connectors whose names give the same `formatConnectorName` (from
- * `@tuwaio/orbit-core`) belong to one wallet unless they represent distinct wallets (different `rdns` or distinct
- * connector IDs on the same adapter). Connectors without a name are skipped.
+ * `@tuwaio/orbit-core`) belong to one wallet, whatever their `id` or `rdns`. An adapter finds the connector of a
+ * connection by that name too, so a second wallet of the same name would open the first one. Connectors without a name
+ * are skipped.
  *
  * @param params - See {@link GetGroupedConnectorsParams} (default: no connectors).
  * @returns The wallets sorted by name (case-insensitive).
@@ -128,58 +119,27 @@ export function getGroupedConnectors(
     }
   });
 
-  type GroupBucket = {
-    group: GroupedConnector;
-    rdns?: string;
-    adapterIdentity: Map<OrbitAdapter, string | undefined>;
-  };
-
-  // Group by formatted wallet name while keeping distinct wallets (different rdns or same-adapter unique id) separate.
-  const bucketsByName = new Map<string, GroupBucket[]>();
+  // Group by formatted wallet name using Map for better performance
+  const groupedMap = new Map<string, GroupedConnector>();
 
   processedConnectors.forEach((processed) => {
     const formattedName = formatConnectorName(processed.name);
-    const candidates = bucketsByName.get(formattedName) ?? [];
-    const identity = processed.rdns ?? processed.id;
 
-    let bucket = candidates.find((candidate) => {
-      // Connectors with different EIP-6963 rdns values are distinct wallets even if their names normalize identically.
-      if (candidate.rdns && processed.rdns && candidate.rdns !== processed.rdns) {
-        return false;
-      }
-      if (candidate.adapterIdentity.has(processed.adapter)) {
-        const existingIdentity = candidate.adapterIdentity.get(processed.adapter);
-        // Same adapter: merge only if both identify the same connector (or exact raw name when neither has id/rdns).
-        if (identity || existingIdentity) return identity === existingIdentity;
-        return candidate.group.name === processed.name;
-      }
-      return true;
-    });
-
-    if (!bucket) {
-      bucket = {
-        group: {
-          name: processed.name,
-          icon: processed.icon,
-          adapters: [],
-          connectors: [],
-        },
-        rdns: processed.rdns,
-        adapterIdentity: new Map(),
-      };
-      candidates.push(bucket);
-      bucketsByName.set(formattedName, candidates);
-    } else if (!bucket.rdns && processed.rdns) {
-      bucket.rdns = processed.rdns;
+    if (!groupedMap.has(formattedName)) {
+      groupedMap.set(formattedName, {
+        name: processed.name,
+        icon: processed.icon,
+        adapters: [],
+        connectors: [],
+      });
     }
 
-    const { group } = bucket;
+    const group = groupedMap.get(formattedName)!;
 
     // Add unique adapter
     if (!group.adapters.includes(processed.adapter)) {
       group.adapters.push(processed.adapter);
     }
-    bucket.adapterIdentity.set(processed.adapter, identity);
 
     // Create a new object with the connector properties and add the adapter
     const connectorWithAdapter = Object.assign({}, processed.originalConnector, {
@@ -195,9 +155,9 @@ export function getGroupedConnectors(
   });
 
   // Return sorted array for consistent ordering
-  return Array.from(bucketsByName.values())
-    .flatMap((buckets) => buckets.map((bucket) => bucket.group))
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  return Array.from(groupedMap.values()).sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+  );
 }
 
 /**
