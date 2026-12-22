@@ -1,5 +1,5 @@
 import { OrbitAdapter } from '@tuwaio/orbit-core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaultLabels } from '../../i18n/en';
 import type { NovaConnectLabels } from '../../i18n/types';
@@ -78,39 +78,56 @@ describe('ConnectorsBlock', () => {
     ]);
   });
 
-  it('cancels 400ms and 500ms close timers on unmount in standalone mode', async () => {
-    vi.useFakeTimers();
-    state.labels = defaultLabels;
-    state.activeConnection = undefined;
-    state.connect.mockReset().mockImplementation(async () => {
-      state.activeConnection = { isConnected: true, connectorType: 'evm:metamask' };
+  describe('without `onConnect`', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      state.labels = defaultLabels;
+      state.activeConnection = undefined;
+      state.connect.mockReset().mockImplementation(async () => {
+        state.activeConnection = { isConnected: true, connectorType: 'evm:metamask' };
+      });
     });
-    const setIsOpen = vi.fn();
-    const setIsConnected = vi.fn();
+    afterEach(() => vi.useRealTimers());
 
-    const tree = render(
-      (ConnectorsBlock as unknown as { type: { render: (props: ConnectorsBlockProps) => unknown } }).type.render,
-      {
-        selectedAdapter: OrbitAdapter.EVM,
-        connectors: [wallet('MetaMask')],
-        title: 'Installed',
-        onClick: vi.fn(),
-        setIsConnected,
-        setIsOpen,
-      },
-    );
+    const chooseWallet = (onClick: () => void = () => undefined) => {
+      const setIsOpen = vi.fn();
+      const setIsConnected = vi.fn();
+      const tree = render(
+        (ConnectorsBlock as unknown as { type: { render: (props: ConnectorsBlockProps) => unknown } }).type.render,
+        {
+          selectedAdapter: OrbitAdapter.EVM,
+          connectors: [wallet('MetaMask')],
+          title: 'Installed',
+          onClick,
+          setIsConnected,
+          setIsOpen,
+        },
+      );
+      const card = elements(tree).find((el) => typeof el.props.onClick === 'function');
+      const click = () => void (card!.props.onClick as () => Promise<void>)();
+      click();
+      return { click, setIsOpen, setIsConnected };
+    };
 
-    const card = elements(tree).find((el) => typeof el.props.onClick === 'function');
-    expect(card).toBeDefined();
+    it('closes the window also when the app shows another screen for the chosen wallet', async () => {
+      const { setIsOpen, setIsConnected } = chooseWallet(() => unmount());
 
-    const clickPromise = (card!.props.onClick as () => Promise<void>)();
-    await vi.advanceTimersByTimeAsync(100);
-    unmount();
-    await vi.advanceTimersByTimeAsync(600);
-    await clickPromise;
+      await vi.advanceTimersByTimeAsync(399);
+      expect(setIsConnected.mock.calls).toEqual([[true]]);
+      expect(setIsOpen).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(setIsOpen.mock.calls).toEqual([[false]]);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(setIsConnected.mock.calls).toEqual([[true], [false]]);
+    });
 
-    expect(setIsOpen).not.toHaveBeenCalledWith(false);
-    expect(setIsConnected).not.toHaveBeenCalledWith(false);
-    vi.useRealTimers();
+    it('asks no other wallet while the window closes', async () => {
+      const { click } = chooseWallet();
+      await vi.advanceTimersByTimeAsync(300);
+      click();
+      await vi.advanceTimersByTimeAsync(600);
+
+      expect(state.connect).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -5,6 +5,7 @@
 import { cn, formatLabel, isTouchDevice } from '@tuwaio/nova-core/utils';
 import {
   ConnectorType,
+  delay,
   formatConnectorName,
   getConnectorTypeFromName,
   IMPERSONATED_CONNECTOR_ID,
@@ -455,9 +456,6 @@ export const ConnectorsBlock = memo(
     ) => {
       const isMountedRef = useRef(true);
       const connectInProgressRef = useRef(false);
-      // Attempt counter and timer handles so unmount cancels standalone close timers
-      const connectAttemptRef = useRef(0);
-      const closeTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
       // Extract customization options
       const {
@@ -588,27 +586,18 @@ export const ConnectorsBlock = memo(
               return;
             }
 
-            const attemptId = ++connectAttemptRef.current;
-            for (const timer of closeTimersRef.current) clearTimeout(timer);
-            closeTimersRef.current = [];
-
             await connect({
               connectorType,
               chainId: getConnectChainId({ appChains, selectedAdapter: targetAdapter, solanaRPCUrls }),
             });
 
-            if (!isMountedRef.current || connectAttemptRef.current !== attemptId) return;
             if (!store || !isConnectedAfterAttempt(store.getState(), connectorType)) return;
             await waitFor(() => store.getState().activeConnection?.isConnected);
-            if (!isMountedRef.current || connectAttemptRef.current !== attemptId) return;
+            // Also with this list gone: `onClick` of the app may show another screen of its window for the wallet
             setIsConnected(true);
-            const modalCloseTimer = setTimeout(() => {
-              if (isMountedRef.current && connectAttemptRef.current === attemptId) setIsOpen(false);
-            }, 400);
-            const isConnectedTimer = setTimeout(() => {
-              if (isMountedRef.current && connectAttemptRef.current === attemptId) setIsConnected(false);
-            }, 500);
-            closeTimersRef.current = [modalCloseTimer, isConnectedTimer];
+            setTimeout(() => setIsOpen(false), 400);
+            await delay(null, 500);
+            setIsConnected(false);
           } catch (error) {
             console.error('Connection error:', error);
           } finally {
@@ -664,9 +653,6 @@ export const ConnectorsBlock = memo(
         return () => {
           isMountedRef.current = false;
           connectInProgressRef.current = false;
-          connectAttemptRef.current += 1;
-          for (const timer of closeTimersRef.current) clearTimeout(timer);
-          closeTimersRef.current = [];
         };
       }, []);
 
@@ -752,13 +738,10 @@ export const ConnectorsBlock = memo(
               const itemClasses =
                 customization?.classNames?.connectorItem?.({ itemData, blockData }) ??
                 cn(blockData.isTouch && 'novacon:flex-shrink-0');
-              // Include rdns/id (or index) so distinct wallets sharing a formatted name keep unique React keys.
-              const primaryConnector = itemData.group.connectors[0] as { rdns?: string; id?: string } | undefined;
-              const uniqueKey = primaryConnector?.rdns ?? primaryConnector?.id ?? String(itemData.index);
 
               return (
                 <CustomConnectorItem
-                  key={`${itemData.name}-${itemData.group.adapters.join('-')}-${uniqueKey}`}
+                  key={`${itemData.name}-${itemData.group.adapters.join('-')}`}
                   className={itemClasses}
                   role="listitem"
                   itemData={itemData}

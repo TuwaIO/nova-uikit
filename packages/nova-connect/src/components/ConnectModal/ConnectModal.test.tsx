@@ -136,6 +136,7 @@ describe('ConnectModal timers and back navigation', () => {
     storeState.connect.mockReset();
     storeState.resetConnectionError.mockReset();
     storeState.connectionError = undefined;
+    storeState.connecting = false;
     storeState.activeConnection = undefined;
     state.wallets = {
       evm: [{ name: 'MetaMask', adapter: OrbitAdapter.EVM }],
@@ -171,60 +172,125 @@ describe('ConnectModal timers and back navigation', () => {
     expect(storeState.resetConnectionError).toHaveBeenCalledTimes(1);
   });
 
-  it('cancels 400ms and 500ms close timers on unmount', async () => {
-    storeState.connect.mockImplementation(async () => {
-      storeState.activeConnection = { isConnected: true, connectorType: 'evm:metamask' };
-    });
+  type Mock = ReturnType<typeof vi.fn>;
+  const calls = (name: 'setIsConnected' | 'setIsConnectModalOpen') =>
+    (state.modal[name] as Mock).mock.calls.map(([value]) => value);
+
+  /**
+   * Chooses the wallet on the screen of networks. The wallet answers with `confirm`, as in the Satellite store: the
+   * wallet chosen last becomes the active one, and one left behind for another wallet does not.
+   */
+  let chosen = 0;
+  const choose = (tree: unknown, connectorType: string) => {
+    const choice = ++chosen;
+    let answer!: () => void;
+    storeState.connecting = true;
+    storeState.connect.mockImplementationOnce(() => new Promise<void>((resolve) => (answer = resolve)));
+    const { onClick } = ofType(tree, NetworkSelections)!.props;
+    void (onClick as (adapter: OrbitAdapter, connectorType: string) => Promise<void>)(OrbitAdapter.EVM, connectorType);
+    return {
+      confirm: () => {
+        if (choice === chosen) {
+          storeState.connecting = false;
+          storeState.activeConnection = { isConnected: true, connectorType };
+        }
+        answer();
+      },
+    };
+  };
+
+  /** The window on the screen of networks, with the calls of its opening forgotten. */
+  const openOnNetworks = () => {
     state.modal = { ...state.modal, connectModalContentType: 'network' };
     const tree = render(modal, {});
-    const networkSelections = ofType(tree, NetworkSelections);
-    expect(networkSelections).toBeDefined();
-    (state.modal.setIsConnected as ReturnType<typeof vi.fn>).mockClear();
-    (state.modal.setIsConnectModalOpen as ReturnType<typeof vi.fn>).mockClear();
+    (state.modal.setIsConnected as Mock).mockClear();
+    return tree;
+  };
+  const press = (tree: unknown, label: string) =>
+    (elements(tree).find((el) => el.props['aria-label'] === label)!.props.onClick as () => void)();
+  const showWindow = (isOpen: boolean) => {
+    setOpen(isOpen);
+    return render(modal, {});
+  };
 
-    const connectPromise = (networkSelections!.props.onClick as (adapter: OrbitAdapter, ct: string) => Promise<void>)(
-      OrbitAdapter.EVM,
-      'evm:metamask',
-    );
+  it('closes 400 ms after the wallet has connected, and says "just connected" for 500 ms', async () => {
+    const tree = openOnNetworks();
+    choose(tree, 'evm:metamask').confirm();
+
+    await vi.advanceTimersByTimeAsync(399);
+    expect(calls('setIsConnectModalOpen')).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(calls('setIsConnectModalOpen')).toEqual([false]);
+
+    // The provider closes the window: this is not the end of "just connected"
+    showWindow(false);
+    expect(calls('setIsConnected')).toEqual([true]);
     await vi.advanceTimersByTimeAsync(100);
-    // Unmount before the 400ms close timer fires
-    unmount();
-    await vi.advanceTimersByTimeAsync(600);
-    await connectPromise;
-
-    expect(state.modal.setIsConnectModalOpen).not.toHaveBeenCalledWith(false);
-    expect(state.modal.setIsConnected).not.toHaveBeenCalledWith(false);
+    expect(calls('setIsConnected')).toEqual([true, false]);
   });
 
-  it('ignores an in-flight connection result after clicking Back', async () => {
-    let finishConnect!: () => void;
-    storeState.connect.mockImplementation(
-      () =>
-        new Promise<void>((resolve) => {
-          finishConnect = () => {
-            storeState.activeConnection = { isConnected: true, connectorType: 'evm:metamask' };
-            resolve();
-          };
-        }),
-    );
-    state.modal = { ...state.modal, connectModalContentType: 'network' };
-    const tree = render(modal, {});
-    const networkSelections = ofType(tree, NetworkSelections);
-    const backBtn = elements(tree).find((el) => el.props['aria-label'] === defaultLabels.backToPreviousStep);
+  // The request stays open in the wallet, whatever the person does in the window
+  it('closes when the wallet is confirmed after Back', async () => {
+    const tree = openOnNetworks();
+    const wallet = choose(tree, 'evm:metamask');
+    press(tree, defaultLabels.backToPreviousStep);
+    wallet.confirm();
+    await vi.advanceTimersByTimeAsync(500);
 
-    const connectPromise = (networkSelections!.props.onClick as (adapter: OrbitAdapter, ct: string) => Promise<void>)(
-      OrbitAdapter.EVM,
-      'evm:metamask',
-    );
+    expect(calls('setIsConnectModalOpen')).toEqual([false]);
+    expect(calls('setIsConnected')).toEqual([true, false]);
+  });
 
-    // User clicks Back before connect settles
-    (backBtn!.props.onClick as () => void)();
-    finishConnect();
+  it('closes when the wallet is confirmed after the window was closed and opened again', async () => {
+    const tree = openOnNetworks();
+    const wallet = choose(tree, 'evm:metamask');
+    showWindow(false);
+    showWindow(true);
+    (state.modal.setIsConnected as Mock).mockClear();
+    wallet.confirm();
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(calls('setIsConnectModalOpen')).toEqual([false]);
+    expect(calls('setIsConnected')).toEqual([true, false]);
+  });
+
+  it('stays open for the wallet chosen after another one, which answers late', async () => {
+    const tree = openOnNetworks();
+    // Connected before the window opened: an active wallet alone says nothing of the ones chosen here
+    storeState.activeConnection = { isConnected: true, connectorType: 'evm:coinbase' };
+    const first = choose(tree, 'evm:metamask');
+    press(tree, defaultLabels.backToPreviousStep);
+    const second = choose(tree, 'evm:rabbywallet');
+    first.confirm();
     await vi.advanceTimersByTimeAsync(600);
-    await connectPromise;
+    expect(calls('setIsConnectModalOpen')).toEqual([]);
+    expect(calls('setIsConnected')).toEqual([]);
 
-    expect(state.modal.setIsConnected).not.toHaveBeenCalledWith(true);
-    expect(state.modal.setIsConnectModalOpen).not.toHaveBeenCalledWith(false);
+    second.confirm();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(calls('setIsConnectModalOpen')).toEqual([false]);
+  });
+
+  it('is not closed by the wallet of the window before it', async () => {
+    const tree = openOnNetworks();
+    choose(tree, 'evm:metamask').confirm();
+    await vi.advanceTimersByTimeAsync(100);
+    showWindow(false);
+    showWindow(true);
+    await vi.advanceTimersByTimeAsync(600);
+
+    expect(calls('setIsConnectModalOpen')).toEqual([]);
+  });
+
+  it('leaves neither an open window nor "just connected" in the provider when it goes away meanwhile', async () => {
+    const tree = openOnNetworks();
+    choose(tree, 'evm:metamask').confirm();
+    await vi.advanceTimersByTimeAsync(100);
+    unmount();
+    await vi.advanceTimersByTimeAsync(400);
+
+    expect(calls('setIsConnectModalOpen')).toEqual([false]);
+    expect(calls('setIsConnected')).toEqual([true, false]);
   });
 });
 

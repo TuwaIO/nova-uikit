@@ -15,6 +15,7 @@ import {
 } from '@tuwaio/nova-core';
 import {
   ConnectorType,
+  delay,
   formatConnectorName,
   getConnectorTypeFromName,
   getNetworkData,
@@ -795,17 +796,8 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
   const tabBeforeChoice = useRef<OrbitAdapter | undefined>(undefined);
   // Tracks prior open state so programmatic closes clear connectionError without clearing unrelated errors on initial mount
   const wasOpenRef = useRef(isConnectModalOpen);
-  // Attempt counter and timer handles so unmount, reopen, Back, or close cancels stale connect transitions
-  const connectAttemptRef = useRef(0);
-  const closeTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
-
-  const cancelConnectTimers = useCallback(() => {
-    connectAttemptRef.current += 1;
-    for (const timer of closeTimersRef.current) clearTimeout(timer);
-    closeTimersRef.current = [];
-  }, []);
-
-  useEffect(() => cancelConnectTimers, [cancelConnectTimers]);
+  // Closes the window a moment after a wallet has connected
+  const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // The wallets of the store while the modal is open, updated when wallets are added after it opened
   const connectors = useWalletConnectors({ enabled: isConnectModalOpen });
@@ -843,11 +835,12 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
     ],
   );
 
-  // Reset modal state when opened, cancel pending close timers on transitions, and clear connectionError on programmatic close
+  // Reset modal state when opened, and clear connectionError on programmatic close
   useEffect(() => {
     const wasOpen = wasOpenRef.current;
     wasOpenRef.current = isConnectModalOpen;
-    cancelConnectTimers();
+    // The window it was to close has closed already: one opened since is not its to close
+    clearTimeout(closeTimer.current);
     if (isConnectModalOpen) {
       setConnectModalContentType('connectors');
       setSelectedAdapter(connectModalAdapter);
@@ -917,10 +910,7 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
   const handleOpenChange = useCallback(
     (open: boolean) => {
       // Told by now, and left in the store it hid what came later
-      if (!open) {
-        cancelConnectTimers();
-        resetConnectionError();
-      }
+      if (!open) resetConnectionError();
       if (handlers?.onOpenChange) {
         handlers.onOpenChange(open, modalData);
       } else {
@@ -928,7 +918,7 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [handlers?.onOpenChange, modalData, setIsConnectModalOpen, resetConnectionError, cancelConnectTimers],
+    [handlers?.onOpenChange, modalData, setIsConnectModalOpen, resetConnectionError],
   );
 
   /**
@@ -936,8 +926,8 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
    */
   const handleBack = useCallback(() => {
     const originalHandler = () => {
-      // Cancel any in-flight connect attempt and clear the previous wallet's error before returning
-      cancelConnectTimers();
+      // The error of the wallet left behind. Its request stays open in the wallet: confirmed there, it still connects
+      // and closes the window
       resetConnectionError();
       const previous = goBackContentType();
       // `selectedAdapter` is also the wallet's own chain family: Back left the list narrowed to it, with the tab of All gone
@@ -960,49 +950,37 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
     goBackContentType,
     connectModalContentType,
     resetConnectionError,
-    cancelConnectTimers,
   ]);
 
   /**
    * Handle info button click
    */
   const handleInfoClick = useCallback(() => {
-    cancelConnectTimers();
     if (handlers?.onInfoClick) {
       handlers.onInfoClick(modalData);
     } else {
       setConnectModalContentType('about');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handlers?.onInfoClick, modalData, setConnectModalContentType, cancelConnectTimers]);
+  }, [handlers?.onInfoClick, modalData, setConnectModalContentType]);
 
   /**
    * Generic connection handler
    */
   const handleConnect = useCallback(
     async (connectorType: ConnectorType, adapter: OrbitAdapter) => {
-      const attemptId = ++connectAttemptRef.current;
-      for (const timer of closeTimersRef.current) clearTimeout(timer);
-      closeTimersRef.current = [];
-
       await connect({
         connectorType,
         chainId: getConnectChainId({ appChains, selectedAdapter: adapter, solanaRPCUrls }),
       });
 
       try {
-        if (connectAttemptRef.current !== attemptId) return;
         if (!store || !isConnectedAfterAttempt(store.getState(), connectorType)) return;
         await waitFor(() => store.getState().activeConnection?.isConnected);
-        if (connectAttemptRef.current !== attemptId) return;
         setIsConnected(true);
-        const modalCloseTimer = setTimeout(() => {
-          if (connectAttemptRef.current === attemptId) setIsConnectModalOpen(false);
-        }, 400);
-        const isConnectedTimer = setTimeout(() => {
-          if (connectAttemptRef.current === attemptId) setIsConnected(false);
-        }, 500);
-        closeTimersRef.current = [modalCloseTimer, isConnectedTimer];
+        closeTimer.current = setTimeout(() => setIsConnectModalOpen(false), 400);
+        await delay(null, 500);
+        setIsConnected(false);
       } catch (error) {
         console.error(error);
       }
