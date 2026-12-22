@@ -1,7 +1,7 @@
 import { OrbitAdapter } from '@tuwaio/orbit-core';
 import { type EvmTransaction, TransactionStatus, TransactionTracker, type TxAdapter } from '@tuwaio/pulsar-core';
 import { isValidElement, type ReactElement } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { defaultLabels } from '../i18n/en';
 
@@ -20,8 +20,9 @@ vi.mock('@tuwaio/nova-core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tuwaio/nova-core')>()),
   useCopyToClipboard: () => ({ isCopied: false, copy: vi.fn() }),
 }));
+vi.mock('../utils/replacement', { spy: true });
 
-import { explorerUrlOfHash } from '../utils/replacement';
+import { explorerUrlOfHash, explorerUrlOfReplaced } from '../utils/replacement';
 import { HashLink } from './HashLink';
 import { TransactionDetails } from './TransactionDetails';
 
@@ -101,5 +102,26 @@ describe('external URL validation in nova-transactions', () => {
       .map((el) => el.props.href)
       .filter((value): value is string => typeof value === 'string');
     expect(hrefs).toEqual([]);
+  });
+
+  // The address of each link is checked where the link is drawn too, whatever made it
+  it.each([
+    ['no link to an address that is no web page', 'data:text/html,<script>1</script>', []],
+    ['every link to one that is', 'https://scan.example/tx/1', Array(4).fill('https://scan.example/tx/1')],
+  ])('draws %s in TransactionDetails', (_, address, expected) => {
+    vi.mocked(explorerUrlOfHash).mockReturnValue(address);
+    vi.mocked(explorerUrlOfReplaced).mockReturnValue(address);
+    onTestFinished(() => {
+      vi.mocked(explorerUrlOfHash).mockReset();
+      vi.mocked(explorerUrlOfReplaced).mockReset();
+    });
+    const tx = makeTx({ replacedTxHash: '0x2222', replaces: '0x3333' });
+    const adapter = { key: OrbitAdapter.EVM } as unknown as TxAdapter<EvmTransaction>;
+    const elements = collectElements(TransactionDetails({ tx, adapter, onBack: vi.fn() }));
+    // The hash of the record, the one that replaced it and the one it replaced, each a part of its own
+    const hashes = elements.filter(({ type }) => typeof type === 'function' && type.name === 'LinkedHash');
+    expect(hashes).toHaveLength(3);
+    const drawn = [...elements, ...hashes.map(({ type, props }) => (type as (given: unknown) => AnyElement)(props))];
+    expect(drawn.filter(({ type }) => type === 'a').map(({ props }) => props.href)).toEqual(expected);
   });
 });

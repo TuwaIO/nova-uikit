@@ -152,6 +152,8 @@ describe('TxActionButton', () => {
     resolveStale();
     await stalePromise;
 
+    // A record is followed from the effects of a render: its result is on the button in the render after it
+    render(TxActionButton as never, { ...base, walletAddress: '0xAAA' } as never);
     const after = JSON.stringify(render(TxActionButton as never, { ...base, walletAddress: '0xAAA' } as never));
     expect(after).toContain('Send');
     expect(after).not.toContain(defaultLabels.trackedTxButton.succeed);
