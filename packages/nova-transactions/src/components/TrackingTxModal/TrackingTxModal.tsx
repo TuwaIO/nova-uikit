@@ -14,7 +14,7 @@ import {
   StatusEdge,
   StatusEdgeProps,
 } from '@tuwaio/nova-core';
-import { selectAdapterByKey } from '@tuwaio/orbit-core';
+import { isUserRejection, selectAdapterByKey } from '@tuwaio/orbit-core';
 import {
   BeforeTxProcess,
   EvmTransaction,
@@ -34,7 +34,6 @@ import type { NovaTransactionsProviderProps } from '../../providers/NovaTransact
 import {
   canReplaceTx,
   canSpeedUpTx,
-  isUserRejection,
   latestRecordOf,
   refusedReplacementWords,
   runReplacement,

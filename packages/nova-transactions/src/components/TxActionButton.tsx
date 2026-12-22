@@ -3,12 +3,13 @@
  */
 
 import { cn, DrawnCheck, DrawnCross, MorphIcon, MorphText, NovaSetIcon, QuasarLoader } from '@tuwaio/nova-core';
+import { isUserRejection } from '@tuwaio/orbit-core';
 import { EvmTransaction, Transaction, TransactionPool } from '@tuwaio/pulsar-core';
 import { ButtonHTMLAttributes, ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useNovaTransactionsError } from '../providers/NovaTransactionsErrorContext';
 import { useLabels } from '../providers/NovaTransactionsLabelsProvider';
-import { afterTrackedAction, isUserRejection, trackedButtonStep } from '../utils/replacement';
+import { afterTrackedAction, trackedButtonStep } from '../utils/replacement';
 
 type ButtonStatus = 'idle' | 'loading' | 'succeed' | 'failed' | 'replaced';
 

@@ -14,7 +14,7 @@ import {
   useMediaQuery,
 } from '@tuwaio/nova-core';
 import { type NovaSoundsConfig, playNovaSound } from '@tuwaio/nova-core/utils';
-import { OrbitAdapter } from '@tuwaio/orbit-core';
+import { isUserRejection, OrbitAdapter } from '@tuwaio/orbit-core';
 import {
   ITxTrackingStore,
   Transaction,
@@ -41,7 +41,6 @@ import { NovaTransactionsLabels } from '../i18n/types';
 import { CLOSED_TOASTS_STORAGE_KEY, closedToasts, rememberClosedToast } from '../utils/closedToasts';
 import { nextPreSubmitToastId } from '../utils/preSubmitToastId';
 import {
-  isUserRejection,
   latestRecordOf,
   mayOpenNewToast,
   pendingOfWallet,

@@ -6,7 +6,6 @@ export * from './formatLabel';
 export * from './getChainName';
 export * from './isSolanaDev';
 export * from './isTouchDevice';
-export * from './isUserRejection';
 export * from './safeHttpUrl';
 export * from './safeJsonStringify';
 export * from './sounds';

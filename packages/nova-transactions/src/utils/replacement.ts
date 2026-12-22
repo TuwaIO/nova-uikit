@@ -3,8 +3,8 @@
  * was, and whether speed-up and cancel can be offered.
  */
 
-import { isUserRejection, safeHttpUrl, safeJsonStringify } from '@tuwaio/nova-core/utils';
-import { errorChain, getWalletFromConnectorType } from '@tuwaio/orbit-core';
+import { safeHttpUrl, safeJsonStringify } from '@tuwaio/nova-core/utils';
+import { errorChain, getWalletFromConnectorType, isUserRejection } from '@tuwaio/orbit-core';
 import {
   EvmTransaction,
   Transaction,
@@ -96,8 +96,6 @@ export function canReplaceTx<T extends Transaction>(
 export function canSpeedUpTx<T extends Transaction>(tx: T | undefined): boolean {
   return !!tx && !!asEvm(tx).to;
 }
-
-export { isUserRejection };
 
 /** Pulsar's own refusal of a nonce already used, with no wallet prompt, and what the wallet's node says of one. */
 const SETTLED_ERROR = 'NonceAlreadyUsedError';
