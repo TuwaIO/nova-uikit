@@ -25,6 +25,9 @@ const SERVICE_RETRY_MS = 15_000;
 /** A sign-in that stopped as another one started, which then has the session store to itself. */
 class SupersededSignInError extends Error {}
 
+/** A sign-in that stopped as the person signed out. */
+class SignedOutError extends Error {}
+
 /**
  * Thrown by `getNonce` or `verifier` when your backend could not answer (a 5xx, the network): it says nothing of the wallet
  * or the person. The call is tried again with what the wallet has signed, so the wallet is not asked again. While a wallet
@@ -390,7 +393,7 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
             }
             console.warn('[NovaSiwxWatcher] SIWX authentication rejected or failed:', message);
             onError?.(message);
-            reject(new Error(message));
+            reject(isInterrupted ? new SignedOutError(message) : new Error(message));
           },
         }).catch(reject);
       }).finally(() => {
@@ -460,6 +463,16 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
     return () => stopActiveSignIn('The sign-in was stopped');
   }, [enabled, setIsWaitingForSignature]);
 
+  // The session ended, as with a sign-out: connected means signed in. All of the wallets: with one disconnected, the next
+  // would take over and be asked to sign in right after the person has signed out
+  const letWalletsGo = useEffectEvent(() => {
+    signedInAccount.current = null;
+    walletsGoing.current = true;
+    void disconnectAll().finally(() => {
+      walletsGoing.current = false;
+    });
+  });
+
   // A wallet that is already connected: it moved to an account or a network its session does not cover, or its session ended
   const checkActiveConnection = useEffectEvent(() => {
     if (!activeConnection?.isConnected || !activeConnection.address) return;
@@ -493,14 +506,8 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
 
       const { connectorType, address } = activeConnection;
 
-      // Its session ended, as with a sign-out: connected means signed in. All of the wallets: with one disconnected, the next
-      // would take over and be asked to sign in right after the person has signed out
       if (status === 'idle' && !session && signedInAccount.current === promptKey) {
-        signedInAccount.current = null;
-        walletsGoing.current = true;
-        void disconnectAll().finally(() => {
-          walletsGoing.current = false;
-        });
+        letWalletsGo();
         return;
       }
       // They go one by one, and what the wallet library reports of those left comes back here with no session
@@ -528,6 +535,10 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
       askToSign(minimalConnection, fields, activeConnection.signMessage, false)
         .catch((error: unknown) => {
           if (error instanceof SupersededSignInError) return;
+          if (error instanceof SignedOutError) {
+            letWalletsGo();
+            return;
+          }
           // Only while it is still the active one: the person may have switched the account or the wallet during the prompt
           if (!isActiveConnection(connectorType, address)) return;
           // A wallet not covered by the kept session (different account, or different chain under 'chain' scope)

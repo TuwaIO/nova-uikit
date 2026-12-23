@@ -574,7 +574,10 @@ describe('NovaSiwxWatcher with a wallet that is already connected', () => {
     expect(disconnect).not.toHaveBeenCalled();
   });
 
-  it('disconnects the wallet when the person signed out during its prompt, and leaves them signed out', async () => {
+  // Only the wallet that was asked used to go: the next one took over, and was asked to sign in right after the sign-out
+  it('disconnects every wallet when the person signed out during a prompt, and leaves them signed out', async () => {
+    const going = deferred<undefined>();
+    disconnectAll.mockReturnValueOnce(going.promise);
     signedInAs(FIRST);
     activeConnection = walletOf(SECOND);
     const { walletAnswers } = interruptedSignIn();
@@ -584,8 +587,15 @@ describe('NovaSiwxWatcher with a wallet that is already connected', () => {
     walletAnswers();
     await flush();
 
-    expect(disconnect).toHaveBeenCalledExactlyOnceWith('evm:rabby');
+    expect(disconnectAll).toHaveBeenCalledOnce();
+    expect(disconnect).not.toHaveBeenCalled();
     expect(useSiwxSessionStore.getState()).toMatchObject({ status: 'idle', session: null });
+
+    // They go one by one, and the one left in between is asked nothing
+    activeConnection = walletOf(FIRST);
+    render(NovaSiwxWatcher, props);
+    expect(signIn).toHaveBeenCalledOnce();
+    going.resolve(undefined);
   });
 
   it('leaves the wallet to a sign-in of the app started during its prompt, and asks again only if that fails', async () => {
