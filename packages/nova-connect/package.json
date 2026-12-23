@@ -128,7 +128,7 @@
       "optional": false
     },
     "@tuwaio/pulsar-core": {
-      "optional": true
+      "optional": false
     },
     "@tuwaio/nova-core": {
       "optional": false
@@ -158,7 +158,7 @@
       "optional": true
     },
     "@tuwaio/nova-transactions": {
-      "optional": true
+      "optional": false
     },
     "viem": {
       "optional": true

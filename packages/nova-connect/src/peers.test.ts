@@ -16,12 +16,14 @@ describe('the peer dependencies of nova-connect and nova-transactions', () => {
     expect(readme).not.toMatch(/`@tuwaio\/nova-core` \(>=0\.1[0-3]?\)/);
   });
 
-  it('marks @tuwaio/pulsar-core and @tuwaio/nova-transactions as optional peers of nova-connect', () => {
+  // The connected modal imports nova-transactions, and a bundler asks for it when the app is built; the published types
+  // import pulsar-core. Marked as optional, an app without them got no warning when it was installed, and a failed build
+  it('requires @tuwaio/pulsar-core and @tuwaio/nova-transactions of an app with nova-connect', () => {
     const pkg = JSON.parse(readFileSync(path.resolve(__dirname, '../package.json'), 'utf8')) as {
       peerDependenciesMeta: Record<string, { optional?: boolean }>;
     };
-    expect(pkg.peerDependenciesMeta['@tuwaio/pulsar-core']).toEqual({ optional: true });
-    expect(pkg.peerDependenciesMeta['@tuwaio/nova-transactions']).toEqual({ optional: true });
+    expect(pkg.peerDependenciesMeta['@tuwaio/pulsar-core']).toEqual({ optional: false });
+    expect(pkg.peerDependenciesMeta['@tuwaio/nova-transactions']).toEqual({ optional: false });
   });
 
   it.each(['nova-icons', 'nova-core', 'nova-transactions', 'nova-connect'])('%s declares engines.node >=22', (name) => {
