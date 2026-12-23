@@ -180,6 +180,23 @@ describe('wrappedExecuteTxAction pre-submit error handling', () => {
     expect(toastMock).toHaveBeenCalledTimes(1);
   });
 
+  // An app that throws one `Error` of its own every time got a single toast for the whole life of the page
+  it('shows a toast each time an app throws the same error', async () => {
+    vi.useFakeTimers();
+    try {
+      const error = new Error('Enter an amount');
+      const { executeTxAction: wrapped } = mountProvider({ executeTxAction: vi.fn().mockRejectedValue(error) });
+
+      for (const count of [1, 2, 3]) {
+        await expect(wrapped()).rejects.toBe(error);
+        expect(toastMock).toHaveBeenCalledTimes(count);
+        vi.advanceTimersByTime(1000);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not show a pre-submit toast when a new lastTxKey was assigned before throwing', async () => {
     const error = new Error('Post-submit failure');
     let resolveStep!: () => void;

@@ -54,6 +54,9 @@ import { isTxOfWallet } from '../utils/txStatus';
 import { NovaTransactionsErrorContext, VALIDATION_ERROR_CONTAINER_ID } from './NovaTransactionsErrorContext';
 import { NovaTransactionsLabelsProvider, useOfferLabels } from './NovaTransactionsLabelsProvider';
 
+/** How long an error that was told is taken for the same failure when it is thrown on to the next place. */
+const SAME_FAILURE_MS = 1000;
+
 /**
  * Maps a transaction's final status to the corresponding toast type for visual feedback.
  */
@@ -211,6 +214,8 @@ export function NovaTransactionsProvider<T extends Transaction>({
       if (typeof error !== 'object' || error === null) return false;
       if (toldPreSubmitErrors.has(error)) return true;
       toldPreSubmitErrors.add(error);
+      // Both hear of it at once. Thrown again later, it is another failure, told with the same `Error` of an app
+      setTimeout(() => toldPreSubmitErrors.delete(error), SAME_FAILURE_MS);
       return false;
     },
     [toldPreSubmitErrors],
