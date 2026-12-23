@@ -6,10 +6,13 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 > **safeJsonStringify**(`value`, `space?`): `string`
 
-Defined in: [utils/safeJsonStringify.ts:16](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-core/src/utils/safeJsonStringify.ts#L16)
+Defined in: [utils/safeJsonStringify.ts:33](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-core/src/utils/safeJsonStringify.ts#L33)
 
 Serializes a value to JSON without throwing on `BigInt` values, circular references,
 or throwing getters / `toJSON` implementations.
+
+An object is `[Circular]` inside itself only. Met again elsewhere, a small one is written again, and a large one, such
+as the ABI in an error of viem and in its cause, is `[Repeated]`.
 
 `undefined` and other values for which `JSON.stringify` returns `undefined` (or throws)
 return an empty string so callers can safely trim or render the result.

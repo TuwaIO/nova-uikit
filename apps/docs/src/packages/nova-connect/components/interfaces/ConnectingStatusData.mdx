@@ -4,7 +4,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # ConnectingStatusData
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:38](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L38)
+Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:39](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L39)
 
 Status of the connection shown by [Connecting](?path=/docs/packages-nova-connect-components-variables-connecting--docs), passed to its custom components, class name generators and
 handlers.
@@ -15,7 +15,7 @@ handlers.
 
 > **activeConnector**: `string` \| `undefined`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:52](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L52)
+Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:55](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L55)
 
 The `activeConnector` prop
 
@@ -25,7 +25,7 @@ The `activeConnector` prop
 
 > **currentConnector**: [`GroupedConnector`](?path=/docs/packages-nova-connect-components-interfaces-groupedconnector--docs) \| `null`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:59](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L59)
+Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:62](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L62)
 
 The wallet of `connectors` whose connector type (`formatConnectorName` of its name) is `activeConnector`, or, when
 none is, the first one whose connector type contains it
@@ -36,10 +36,11 @@ none is, the first one whose connector type contains it
 
 > **errorMessage**: `string` \| `null`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:50](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L50)
+Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:53](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L53)
 
 Text under the heading in the `error` state (`customErrorMessage` with `showDetailedError`, or the
-`cannotConnectWallet` label), otherwise `null`
+`cannotConnectWallet` label, `requestDeclinedInWallet` for a request declined in the wallet), otherwise `null`, as for a
+sign-in that a sign-out interrupted
 
 ***
 
@@ -47,10 +48,11 @@ Text under the heading in the `error` state (`customErrorMessage` with `showDeta
 
 > **message**: `string`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:45](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L45)
+Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:47](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L47)
 
-The heading: `customErrorMessage` or the `connectionError` label, `connectedSuccessfully`, or `connectingTo`
-followed by the name of the wallet (the `name` of `currentConnector`, such as `MetaMask`)
+The heading: `customErrorMessage` or the `connectionError` label (`requestDeclined` for a request declined in the
+wallet, `cancelled` for a sign-in that a sign-out interrupted), `connectedSuccessfully`, or `connectingTo` followed by
+the name of the wallet (the `name` of `currentConnector`, such as `MetaMask`)
 
 ***
 
@@ -58,7 +60,7 @@ followed by the name of the wallet (the `name` of `currentConnector`, such as `M
 
 > **rawError**: `unknown`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:63](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L63)
+Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:66](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L66)
 
 `connectionError` of the Satellite store
 
@@ -68,7 +70,7 @@ Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:63
 
 > **selectedAdapter**: `OrbitAdapter` \| `undefined`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:54](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L54)
+Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:57](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L57)
 
 The `selectedAdapter` prop
 
@@ -78,7 +80,7 @@ The `selectedAdapter` prop
 
 > **showDetailedError**: `boolean`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:61](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L61)
+Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:64](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L64)
 
 The `showDetailedError` prop
 
@@ -88,6 +90,6 @@ The `showDetailedError` prop
 
 > **state**: [`ConnectionState`](?path=/docs/packages-nova-connect-components-type-aliases-connectionstate--docs)
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:40](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L40)
+Defined in: [packages/nova-connect/src/components/ConnectModal/Connecting.tsx:41](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/Connecting.tsx#L41)
 
 Connection state
