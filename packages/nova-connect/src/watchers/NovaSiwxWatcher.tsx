@@ -109,7 +109,11 @@ export interface NovaSiwxWatcherProps extends SatelliteSiwxFieldOptions {
   destroyer?: () => Promise<void>;
   /** Optional callback triggered immediately after successful SIWX authentication */
   onSuccess?: UseSiwxSignInOptions['onSuccess'];
-  /** Optional callback triggered if SIWX signing or verification fails */
+  /**
+   * Optional callback triggered if SIWX signing or verification fails, with the message of the error. A person who signs
+   * out while the wallet is asked to sign interrupts the sign-in: then it is `SIGN_IN_INTERRUPTED` of
+   * `@tuwaio/siwx-react`, and there is nothing to tell them.
+   */
   onError?: UseSiwxSignInOptions['onError'];
 }
 

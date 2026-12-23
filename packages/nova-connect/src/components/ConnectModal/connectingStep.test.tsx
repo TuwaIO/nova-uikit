@@ -1,5 +1,6 @@
 import { AnimatedHeight, ExternalLinkIcon } from '@tuwaio/nova-core';
 import { OrbitAdapter } from '@tuwaio/orbit-core';
+import { SIGN_IN_INTERRUPTED } from '@tuwaio/siwx-react';
 import { motion } from 'framer-motion';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -97,6 +98,23 @@ describe('the connecting step', () => {
   afterEach(() => {
     unmount();
     vi.unstubAllGlobals();
+  });
+
+  // A person who signed out while the wallet asked for the signature read "Connection error"
+  it.each([
+    ['en', defaultLabels],
+    ['uk', ukrainianLabels],
+    ['zh', chineseLabels],
+  ])('%s: says that a sign-in interrupted by a sign-out is cancelled, not that it cannot connect', (_, labels) => {
+    state.labels = labels;
+    state.connectionError = { message: SIGN_IN_INTERRUPTED, raw: { originalType: 'Error' } };
+
+    const tree = renderConnecting({});
+    expect(heading(tree)).toBe(labels.cancelled);
+    const words = elements(tree).map((element) => text(element.props.children));
+    expect(words.join(' ')).not.toContain(labels.cannotConnectWallet);
+    expect(words.join(' ')).not.toContain(labels.connectionError);
+    expect(words.join(' ')).not.toContain(SIGN_IN_INTERRUPTED);
   });
 
   // The owner's pass of the Quasar stand: a sign-in declined in MetaMask read "Connection error · Cannot connect to the

@@ -1,3 +1,4 @@
+import { SIGN_IN_INTERRUPTED } from '@tuwaio/siwx-react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -100,6 +101,13 @@ describe('ErrorsProvider', () => {
 
     unmount();
     storeState.value = { activeConnection: { isConnected: true }, switchNetworkError: declined() };
+    renderProvider();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  // They have done something else, and nothing has gone wrong
+  it('toasts no sign-in that the person interrupted by signing out', () => {
+    storeState.value = { connectionError: { message: SIGN_IN_INTERRUPTED, raw: {} } };
     renderProvider();
     expect(toast.error).not.toHaveBeenCalled();
   });

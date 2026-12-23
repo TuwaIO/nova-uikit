@@ -48,6 +48,7 @@ import { SatelliteStoreContext, useSatelliteConnectStore } from '../../satellite
 import { getConnectChainId } from '../../utils/getConnectedChainId';
 import { isImpersonatedWalletName, setImpersonatedAddressForAdapter } from '../../utils/impersonated';
 import { isConnectedAfterAttempt } from '../../utils/isConnectedAfterAttempt';
+import { isSignInInterrupted } from '../../utils/isSignInInterrupted';
 import { isUserRejection } from '../../utils/isUserRejection';
 import { WalletIcon } from '../WalletIcon';
 import { connectorDisplayName, isImpersonatedConnector } from './connectorName';
@@ -1470,8 +1471,9 @@ export const ConnectionsContent: React.FC<ConnectionsContentProps> = ({ classNam
 
         const state = store?.getState();
         if (state?.connectionError) {
-          // User declining the wallet prompt is not an error condition; stay quiet and skip onConnectError.
-          if (isUserRejection(state.connectionError)) return;
+          // User declining the wallet prompt, or signing out during it, is not an error condition; stay quiet and skip
+          // onConnectError.
+          if (isUserRejection(state.connectionError) || isSignInInterrupted(state.connectionError)) return;
           setConnectFailed(true);
           announce(labels.connectionError);
           customization?.handlers?.onConnectError?.(connectorType, new Error(state.connectionError.message));

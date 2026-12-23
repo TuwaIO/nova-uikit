@@ -1,3 +1,4 @@
+import { SIGN_IN_INTERRUPTED } from '@tuwaio/siwx-react';
 import { isValidElement, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -233,10 +234,13 @@ describe('ConnectionsContent', () => {
     );
   });
 
-  it('ignores user rejection when reconnecting a recent wallet without firing onConnectError', async () => {
+  it.each([
+    ['a request declined in the wallet', { message: 'User rejected the request', raw: { code: 4001 } }],
+    ['a sign-in interrupted by a sign-out', { message: SIGN_IN_INTERRUPTED, raw: {} }],
+  ])('ignores %s when reconnecting a recent wallet without firing onConnectError', async (_, connectionError) => {
     recentList = [[connection.connectorType, { address: connection.address, disconnectedTimestamp: 1 }]];
     storeState.getConnectors = () => ({ evm: [{ name: 'MetaMask' }] });
-    storeState.connectionError = { message: 'User rejected the request', raw: { code: 4001 } };
+    storeState.connectionError = connectionError;
     const onAfterConnect = vi.fn();
     const onConnectError = vi.fn();
 

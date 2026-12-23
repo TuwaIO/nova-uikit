@@ -16,6 +16,7 @@ import { useNovaConnectLabels } from '../../hooks';
 import { NovaConnectProviderContext } from '../../hooks/useNovaConnect';
 import { useSatelliteConnectStore } from '../../satellite';
 import { isImpersonatedWalletName } from '../../utils/impersonated';
+import { isSignInInterrupted } from '../../utils/isSignInInterrupted';
 import { isUserRejection } from '../../utils/isUserRejection';
 import { WalletIcon, WalletIconCustomization } from '../WalletIcon';
 import { GroupedConnector } from './ConnectModal';
@@ -39,13 +40,15 @@ export interface ConnectingStatusData {
   /** Connection state */
   state: ConnectionState;
   /**
-   * The heading: `customErrorMessage` or the `connectionError` label, `connectedSuccessfully`, or `connectingTo`
-   * followed by the name of the wallet (the `name` of `currentConnector`, such as `MetaMask`)
+   * The heading: `customErrorMessage` or the `connectionError` label (`requestDeclined` for a request declined in the
+   * wallet, `cancelled` for a sign-in that a sign-out interrupted), `connectedSuccessfully`, or `connectingTo` followed by
+   * the name of the wallet (the `name` of `currentConnector`, such as `MetaMask`)
    */
   message: string;
   /**
    * Text under the heading in the `error` state (`customErrorMessage` with `showDetailedError`, or the
-   * `cannotConnectWallet` label), otherwise `null`
+   * `cannotConnectWallet` label, `requestDeclinedInWallet` for a request declined in the wallet), otherwise `null`, as for a
+   * sign-in that a sign-out interrupted
    */
   errorMessage: string | null;
   /** The `activeConnector` prop */
@@ -638,11 +641,14 @@ export const Connecting = memo(
       // The person declined the request in the wallet (the connection or the sign-in message): their action, said in
       // their words. "Cannot connect to the wallet" was wrong for it: the wallet had connected
       const declined = connectionState === 'error' && !customErrorMessage && isUserRejection(connectionError);
+      // They signed out while the wallet was asked to sign: nothing has gone wrong, and nothing is left to explain
+      const cancelled = connectionState === 'error' && !customErrorMessage && isSignInInterrupted(connectionError);
+      const errorLabel = declined ? labels.requestDeclined : cancelled ? labels.cancelled : labels.connectionError;
       // What a screen reader hears of the state
       const stateLabel = {
         connecting: labels.connecting,
         success: labels.connectedSuccessfully,
-        error: declined ? labels.requestDeclined : labels.connectionError,
+        error: errorLabel,
       }[connectionState];
 
       /**
@@ -651,7 +657,7 @@ export const Connecting = memo(
       const displayMessage = (() => {
         switch (connectionState) {
           case 'error':
-            return customErrorMessage || (declined ? labels.requestDeclined : labels.connectionError);
+            return customErrorMessage || errorLabel;
           case 'success':
             return labels.connectedSuccessfully;
           case 'connecting':
@@ -676,7 +682,7 @@ export const Connecting = memo(
       }, [connectionState]);
 
       const errorMessage =
-        connectionState !== 'error'
+        connectionState !== 'error' || cancelled
           ? null
           : customErrorMessage && showDetailedError
             ? customErrorMessage

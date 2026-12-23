@@ -60,7 +60,10 @@ export type NovaConnectLabels = {
   error: string;
   /** Transaction status in the connect button (default: `Replaced`) */
   replaced: string;
-  /** Transaction status in the connect button (default: `Cancelled`) */
+  /**
+   * Transaction status in the connect button, and the heading of the connect window for a sign-in that a sign-out
+   * interrupted (default: `Cancelled`)
+   */
   cancelled: string;
   /** Badge of the last used wallet and title of the recent wallets section (default: `Recent`) */
   recent: string;
