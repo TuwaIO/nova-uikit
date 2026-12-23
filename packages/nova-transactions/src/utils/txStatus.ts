@@ -95,15 +95,21 @@ export function statusLabelOf(tx: Transaction, statuses: NovaTransactionsLabels[
 }
 
 /**
- * Whether a failed transaction failed because its tracker gave up, which says nothing about the chain: it may still land, and
- * a Retry could send the operation a second time. A revert on the standard EVM tracker has no error of the tracker. Safe
- * writes one only on giving up in practice, as a saved record of the Gelato relay did. On Solana what had a commitment has landed, whatever came after.
+ * Whether a failed transaction may have moved something all the same, so that a Retry could do it a second time. Pulsar says
+ * so on the record (`mightHaveLanded`): only some calls of the batch went through, or the tracker gave up, which says nothing
+ * about the chain.
+ *
+ * A record of a Pulsar that does not write the field yet is read by its error, which tells the trackers that gave up, but not
+ * a batch done in part. A revert on the standard EVM tracker has no error of the tracker. Safe writes one only on giving up in
+ * practice, as a saved record of the Gelato relay did. On Solana what had a commitment has landed, whatever came after.
  *
  * @param tx - The transaction.
  * @returns Whether Retry must not be offered.
  */
-export function trackerGaveUp(tx: Transaction | undefined): boolean {
-  if (tx?.status !== TransactionStatus.Failed || !tx.error) return false;
+export function mightHaveLanded(tx: Transaction | undefined): boolean {
+  if (tx?.status !== TransactionStatus.Failed) return false;
+  if ('mightHaveLanded' in tx && tx.mightHaveLanded) return true;
+  if (!tx.error) return false;
   switch (tx.tracker) {
     case TransactionTracker.Ethereum:
     case TransactionTracker.Safe:

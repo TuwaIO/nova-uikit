@@ -38,7 +38,7 @@ import {
   refusedReplacementWords,
   runReplacement,
 } from '../../utils/replacement';
-import { isTxOfWallet, progressOf, trackerGaveUp, txTitleSource } from '../../utils/txStatus';
+import { isTxOfWallet, mightHaveLanded, progressOf, txTitleSource } from '../../utils/txStatus';
 import {
   TxErrorBlock,
   TxErrorBlockClassNames,
@@ -262,12 +262,13 @@ export function TrackingTxModal<T extends Transaction>({
 
   const foundAdapter = txToDisplay ? selectAdapterByKey({ adapterKey: txToDisplay.adapter, adapter }) : undefined;
 
-  // A tracker that gave up says nothing about the chain, and a Retry there could send the operation a second time. Retry only
-  // what surely did not go through: a revert, or a refusal before sending. For a recorded transaction, require the connected
-  // wallet to match the original sender so switching accounts cannot replay the action from another address.
+  // A tracker that gave up says nothing about the chain, and a batch done in part has moved something: a Retry there could do
+  // the operation a second time. Retry only what surely did not go through: a revert, or a refusal before sending. For a
+  // recorded transaction, require the connected wallet to match the original sender so switching accounts cannot replay the
+  // action from another address.
   const canRetry = !!(
     isFailed &&
-    !trackerGaveUp(activeTx) &&
+    !mightHaveLanded(activeTx) &&
     txToDisplay &&
     initialTx?.actionFunction &&
     typeof foundAdapter?.retryTxAction === 'function' &&

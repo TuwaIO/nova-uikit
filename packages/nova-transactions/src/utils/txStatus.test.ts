@@ -6,10 +6,10 @@ import { ukrainianLabels } from '../i18n/ua';
 import {
   confirmationsText,
   hasConfirmations,
+  mightHaveLanded,
   progressOf,
   statusLabelOf,
   toneOf,
-  trackerGaveUp,
   txDescriptionSource,
   txTitleSource,
   walletPartOf,
@@ -74,29 +74,48 @@ describe('statusLabelOf', () => {
   });
 });
 
-describe('trackerGaveUp', () => {
+describe('mightHaveLanded', () => {
   const failed = (fields: Record<string, unknown>) =>
     tx({ status: TransactionStatus.Failed, error: 'gave up', ...fields });
 
   it('a revert on the standard tracker has no error: Retry stays', () => {
-    expect(trackerGaveUp(tx({ status: TransactionStatus.Failed, tracker: TransactionTracker.Ethereum }))).toBe(false);
+    expect(mightHaveLanded(tx({ status: TransactionStatus.Failed, tracker: TransactionTracker.Ethereum }))).toBe(false);
   });
 
   it.each([TransactionTracker.Ethereum, TransactionTracker.Safe, 'gelato' as TransactionTracker])(
     'an error of the %s tracker says nothing about the chain: no Retry, it could send a second time',
     (tracker) => {
-      expect(trackerGaveUp(failed({ tracker }))).toBe(true);
+      expect(mightHaveLanded(failed({ tracker }))).toBe(true);
     },
   );
 
   it('on Solana what had a commitment has landed', () => {
-    expect(trackerGaveUp(failed({ tracker: TransactionTracker.Solana, confirmationStatus: 'confirmed' }))).toBe(true);
-    expect(trackerGaveUp(failed({ tracker: TransactionTracker.Solana }))).toBe(false);
+    expect(mightHaveLanded(failed({ tracker: TransactionTracker.Solana, confirmationStatus: 'confirmed' }))).toBe(true);
+    expect(mightHaveLanded(failed({ tracker: TransactionTracker.Solana }))).toBe(false);
+  });
+
+  it.each([
+    TransactionTracker.Ethereum,
+    TransactionTracker.EIP5792,
+    TransactionTracker.ERC4337,
+    TransactionTracker.Safe,
+    TransactionTracker.Solana,
+  ])('takes the word of Pulsar for it on the %s tracker, with an error or without one', (tracker) => {
+    expect(mightHaveLanded(failed({ tracker, mightHaveLanded: true }))).toBe(true);
+    expect(mightHaveLanded(tx({ status: TransactionStatus.Failed, tracker, mightHaveLanded: true }))).toBe(true);
+  });
+
+  it('a batch or a UserOperation that surely did nothing keeps its Retry', () => {
+    expect(mightHaveLanded(failed({ tracker: TransactionTracker.EIP5792 }))).toBe(false);
+    expect(mightHaveLanded(failed({ tracker: TransactionTracker.ERC4337 }))).toBe(false);
+    // As the store of Pulsar leaves the field once it has cleared it
+    expect(mightHaveLanded(failed({ tracker: TransactionTracker.EIP5792, mightHaveLanded: undefined }))).toBe(false);
   });
 
   it('nothing else counts', () => {
-    expect(trackerGaveUp(undefined)).toBe(false);
-    expect(trackerGaveUp(tx({ status: TransactionStatus.Success, error: 'x' }))).toBe(false);
+    expect(mightHaveLanded(undefined)).toBe(false);
+    expect(mightHaveLanded(tx({ status: TransactionStatus.Success, mightHaveLanded: true }))).toBe(false);
+    expect(mightHaveLanded(tx({ status: TransactionStatus.Success, error: 'x' }))).toBe(false);
   });
 });
 

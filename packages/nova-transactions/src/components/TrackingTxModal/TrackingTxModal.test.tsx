@@ -286,6 +286,20 @@ describe('TrackingTxModal actions', () => {
     expect(findRetryHandler(tree)).toBeUndefined();
   });
 
+  it('offers no Retry for a batch done in part: the calls that went through would run a second time', () => {
+    const batch = {
+      tracker: TransactionTracker.EIP5792,
+      pending: false,
+      status: TransactionStatus.Failed,
+      isError: true,
+      error: { message: 'x' },
+    };
+
+    expect(findRetryHandler(render({ ...batch, mightHaveLanded: true } as never))).toBeUndefined();
+    // One the wallet never sent, or that was reverted whole
+    expect(findRetryHandler(render(batch as never))).toEqual(expect.any(Function));
+  });
+
   it('offers Retry for a revert, which surely did not go through', () => {
     const tree = render({ pending: false, status: TransactionStatus.Failed, isError: true });
 
