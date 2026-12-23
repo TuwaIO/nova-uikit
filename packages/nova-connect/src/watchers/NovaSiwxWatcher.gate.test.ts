@@ -616,6 +616,26 @@ describe('NovaSiwxWatcher with a wallet that is already connected', () => {
     expect(signIn).toHaveBeenCalledTimes(2);
   });
 
+  // Nothing changed any more once the wallet had answered: it stayed connected with no session, and nobody asked it again
+  it('asks the wallet again when a sign-in of the app had failed before the wallet answered', async () => {
+    activeConnection = walletOf(FIRST);
+    const { walletAnswers } = interruptedSignIn();
+    mount(props);
+    useSiwxSessionStore.getState().setSigning();
+    render(NovaSiwxWatcher, props);
+    useSiwxSessionStore.getState().setError('The app could not sign it in');
+    render(NovaSiwxWatcher, props);
+    expect(signIn).toHaveBeenCalledOnce();
+
+    walletAnswers();
+    await flush();
+    render(NovaSiwxWatcher, props);
+
+    expect(signIn).toHaveBeenCalledTimes(2);
+    expect(disconnect).not.toHaveBeenCalled();
+    expect(disconnectAll).not.toHaveBeenCalled();
+  });
+
   // The key used to be taken before the check: a verifier that came later never asked the wallet
   it('asks the wallet once a verifier that came later is there', () => {
     activeConnection = walletOf(FIRST);

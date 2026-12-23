@@ -10,7 +10,7 @@ import {
   useSiwx,
   useSiwxSessionStore,
 } from '@tuwaio/siwx-react';
-import { useContext, useEffect, useEffectEvent, useRef } from 'react';
+import { useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { NovaConnectProviderContext } from '../hooks/useNovaConnect';
 import { SatelliteStoreContext, useSatelliteConnectStore } from '../satellite';
@@ -24,6 +24,9 @@ const SERVICE_RETRY_MS = 15_000;
 
 /** A sign-in that stopped as another one started, which then has the session store to itself. */
 class SupersededSignInError extends Error {}
+
+/** A sign-in that stopped as the app started one of its own. */
+class AppSignInError extends SupersededSignInError {}
 
 /** A sign-in that stopped as the person signed out. */
 class SignedOutError extends Error {}
@@ -168,6 +171,8 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
   const status = useSiwxSessionStore((s) => s.status);
   const resetSession = useSiwxSessionStore((s) => s.reset);
 
+  // Counts the times the connected wallet is to be looked at again with nothing else changed
+  const [looks, lookAgain] = useState(0);
   const lastPromptedAddress = useRef<string | null>(null);
   // The latest sign-in, and what stops it: a wallet that never answers must not hold up the next one
   const signInRun = useRef(0);
@@ -376,7 +381,7 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
             if (isInterrupted && useSiwxSessionStore.getState().status !== 'idle') {
               // That sign-in answers for itself. A connected wallet it leaves without a session is asked again
               if (!isConnectingWallet) lastPromptedAddress.current = null;
-              reject(new SupersededSignInError(message));
+              reject(new AppSignInError(message));
               return;
             }
             // After a sign-out there is nothing left to put right
@@ -531,9 +536,11 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
       }
 
       const sessionBefore = session;
+      let isLeftToApp = false;
       askedAccount.current = promptKey;
       askToSign(minimalConnection, fields, activeConnection.signMessage, false)
         .catch((error: unknown) => {
+          isLeftToApp = error instanceof AppSignInError;
           if (error instanceof SupersededSignInError) return;
           if (error instanceof SignedOutError) {
             letWalletsGo();
@@ -557,6 +564,9 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
         })
         .finally(() => {
           if (askedAccount.current === promptKey) askedAccount.current = null;
+          // The sign-in of the app may have failed before this wallet answered, and nothing changes any more that would
+          // have the wallet looked at
+          if (isLeftToApp) lookAgain((count) => count + 1);
         });
     } catch (err) {
       console.warn('[NovaSiwxWatcher] Failed to build SIWX fields:', err);
@@ -586,6 +596,7 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
     status,
     session?.address,
     Boolean(verifier),
+    looks,
   ]);
 
   return null;
