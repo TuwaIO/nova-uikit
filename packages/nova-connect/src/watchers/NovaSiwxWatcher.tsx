@@ -465,10 +465,7 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
 
   // Nothing answers into a watcher that is disabled or gone, and nothing stays waiting for it: Satellite would stay `connecting`
   useEffect(() => {
-    if (!enabled) {
-      stopActiveSignIn('The sign-in was disabled');
-      return;
-    }
+    if (!enabled) return;
     return () => stopActiveSignIn('The sign-in was stopped');
   }, [enabled, setIsWaitingForSignature]);
 

@@ -391,8 +391,10 @@ describe('NovaSiwxWatcher at the connection gate', () => {
     expect(setIsWaitingForSignature).toHaveBeenLastCalledWith(true);
 
     render(NovaSiwxWatcher, { enabled: false, verifier: verifier as never });
-    expect(await waiting).not.toBe('passed');
-    expect(setIsWaitingForSignature).toHaveBeenLastCalledWith(false);
+    expect(await waiting).toBe('The sign-in was stopped');
+    // Once: the watcher that was on stops it, and nothing is left for the one that is off. The first is of the page
+    // without a wallet
+    expect(setIsWaitingForSignature.mock.calls).toEqual([[false], [true], [false]]);
 
     late.resolve('late signature');
     await flush();
