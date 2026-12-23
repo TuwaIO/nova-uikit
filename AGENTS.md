@@ -122,4 +122,4 @@ nova-uikit/
   - Do **NOT** give a toast the key of a new record on a speed-up (`toast.update` with a new `toastId` moves it to the end of the stack, out of place): `toastIdOf` keeps the first key for the whole operation.
   - Do **NOT** say `Replaced` as a result while a speed-up goes on: Pulsar adds a record under the new hash (`replaces`), and the interface follows it (`successorOf`). A cancel adds none, so it does end there.
   - Do **NOT** ignore the promise of `speedUpTxAction` or `cancelTxAction`: run them through `runReplacement`, or a refused replacement looks like a button that does nothing.
-  - Do **NOT** offer Retry after a tracker gave up: the first transaction may still land, and Retry would send the operation a second time.
+  - Do **NOT** offer Retry where the first transaction may have moved something: after a tracker gave up, or for a batch of which some calls went through (`mightHaveLanded` of `utils/txStatus.ts` reads the field that Pulsar writes). Retry would do the operation a second time.
