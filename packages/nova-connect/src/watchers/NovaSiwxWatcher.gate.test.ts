@@ -377,6 +377,29 @@ describe('NovaSiwxWatcher at the connection gate', () => {
     expect(await waiting).toBe('The sign-in was stopped');
   });
 
+  // An app that asks for no sign-in any more: signed in all the same, the person had a session nobody asked for
+  it('lets go of the wallet when the sign-in is turned off, and its late signature signs nobody in', async () => {
+    const late = deferred<string>();
+    mount();
+    const waiting = refusalOf(
+      gate!(
+        walletOf(FIRST, () => late.promise),
+        { isRestore: false },
+      ),
+    );
+    await flush();
+    expect(setIsWaitingForSignature).toHaveBeenLastCalledWith(true);
+
+    render(NovaSiwxWatcher, { enabled: false, verifier: verifier as never });
+    expect(await waiting).not.toBe('passed');
+    expect(setIsWaitingForSignature).toHaveBeenLastCalledWith(false);
+
+    late.resolve('late signature');
+    await flush();
+    expect(verifier).not.toHaveBeenCalled();
+    expect(useSiwxSessionStore.getState().session).toBeNull();
+  });
+
   it('says the wallet is being asked for as long as the latest one is', async () => {
     const first = deferred<string>();
     const second = deferred<string>();
