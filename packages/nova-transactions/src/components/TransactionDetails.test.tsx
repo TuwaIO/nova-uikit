@@ -260,7 +260,7 @@ describe('TransactionDetails', () => {
       ...evmTx,
       status: TransactionStatus.Failed,
       title: ['Paying order #1042', 'Paid order #1042', 'Order #1042 not paid', 'Payment replaced'],
-      description: 'Cosmos hoodie',
+      description: 'Starfield hoodie',
       error: { message: 'execution reverted' },
     } as unknown as EvmTransaction;
     const element = renderDetails(failedTx);
@@ -268,7 +268,7 @@ describe('TransactionDetails', () => {
     expect(containsText(element, defaultLabels.transactionDetails.contextTitle)).toBe(true);
     expect(containsText(element, 'Order #1042 not paid')).toBe(true);
     expect(containsText(element, 'Paying order #1042')).toBe(false);
-    expect(containsText(element, 'Cosmos hoodie')).toBe(true);
+    expect(containsText(element, 'Starfield hoodie')).toBe(true);
     expect(
       findElement(element, (props) => props.label === defaultLabels.transactionDetails.errorContext),
     ).toBeDefined();
