@@ -22,8 +22,8 @@ const external = { target: '_blank', rel: 'noopener noreferrer' } as const;
 /**
  * The footer of every docs page, like the footer of the TUWA documentation sites: the TUWA logo and the npm and GitHub
  * organizations with their pixel marks (`@tuwaio/nova-icons/brands`), the TUWA description and license, the policies on tuwa.io, the list of all policies on the docs hub
- * and the copyright line, in the language selected in the toolbar. The policies open in Ukrainian for Ukrainian
- * (`?lang=uk`) and in English otherwise, the languages they exist in. `sb-unstyled` keeps the typography of the docs
+ * and the copyright line, in the language selected in the toolbar. Last of the links is who runs the site. The policies open
+ * in Ukrainian for Ukrainian (`?lang=uk`) and in English otherwise, the languages they exist in. `sb-unstyled` keeps the typography of the docs
  * pages off it; the styles are in `src/styles/app.css` (`.tuwa-docs-footer`).
  *
  * @param props - The props.
@@ -83,6 +83,13 @@ export function DocsFooter({ locale }: { locale: StorybookLocale }) {
           ))}
           <a href={POLICIES_INDEX_URL} {...external} className="tuwa-docs-footer__link tuwa-docs-footer__link--strong">
             {labels.allPolicies}
+          </a>
+          <a
+            href={`https://tuwa.io${locale === 'en' ? '' : `/${locale}`}/business-details`}
+            {...external}
+            className="tuwa-docs-footer__link"
+          >
+            {labels.businessDetails}
           </a>
         </nav>
       </div>

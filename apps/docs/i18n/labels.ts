@@ -51,6 +51,8 @@ export interface StorybookLabels {
     policiesAriaLabel: string;
     /** The link to all policies. */
     allPolicies: string;
+    /** The page of tuwa.io with who runs the site, by the name it has there. */
+    businessDetails: string;
     /** Copyright text after the years. */
     copyright: string;
     /** The titles of the policies. */
@@ -75,6 +77,7 @@ const en: StorybookLabels = {
     license: 'Licensed under Apache 2.0. Open source and free to use.',
     policiesAriaLabel: 'Policies',
     allPolicies: 'All policies',
+    businessDetails: 'Business details',
     copyright: 'All rights reserved.',
     policyTitles: {
       terms: 'Terms of Service',
@@ -103,6 +106,7 @@ const uk: StorybookLabels = {
     license: 'Ліцензовано під Apache 2.0. Відкритий код та безкоштовне використання.',
     policiesAriaLabel: 'Політики',
     allPolicies: 'Усі політики',
+    businessDetails: 'Реквізити',
     copyright: 'Усі права захищено.',
     policyTitles: {
       terms: 'Умови використання',
@@ -129,6 +133,7 @@ const zhCN: StorybookLabels = {
     license: '基于 Apache 2.0 协议开源。完全免费使用。',
     policiesAriaLabel: '法律与安全政策',
     allPolicies: '全部政策',
+    businessDetails: '经营者信息',
     copyright: '保留所有权利。',
     policyTitles: {
       terms: '服务条款',
