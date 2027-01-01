@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+
 import { describe, expect, it, vi } from 'vitest';
 
 const { box } = vi.hoisted(() => ({
@@ -70,11 +72,21 @@ describe('StarsBackground', () => {
     }
   });
 
-  it('holds still for a reader who asks for less motion, in both looks', () => {
-    const style = elements(StarsBackground({ starsCount: 10 })).find((element) => element.type === 'style');
-    const css = String(style?.props.children);
+  it('holds still for a reader who asks for less motion, in both looks, via stylesheet instead of inline style', () => {
+    const tree = StarsBackground({ starsCount: 10 });
+    const all = elements(tree);
+    expect(all.find((element) => element.type === 'style')).toBeUndefined();
+    expect(all[0]?.props['aria-hidden']).toBe('true');
+
+    const stylesheetUrl = new URL('../styles/stars-background.css', import.meta.url);
+    expect(existsSync(stylesheetUrl)).toBe(true);
+    const css = readFileSync(stylesheetUrl, 'utf8');
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none/);
     expect(css).toContain('.tuwa-star-px');
     expect(css).toContain('.tuwa-star-sparkle');
+    expect(css).toContain('@keyframes tuwa-stars-pulse');
+
+    const variablesCss = readFileSync(new URL('../styles/variables.css', import.meta.url), 'utf8');
+    expect(variablesCss).toContain("@import './stars-background.css';");
   });
 });

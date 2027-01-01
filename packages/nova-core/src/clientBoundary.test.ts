@@ -80,9 +80,8 @@ describe('utils entry', () => {
     const { exports } = JSON.parse(readFileSync(path.join(src, '..', 'package.json'), 'utf8'));
 
     expect(exports['./utils']).toEqual({
-      types: './dist/utils.d.ts',
-      import: './dist/utils.js',
-      require: './dist/utils.cjs',
+      import: { types: './dist/utils.d.ts', default: './dist/utils.js' },
+      require: { types: './dist/utils.d.cts', default: './dist/utils.cjs' },
     });
   });
 

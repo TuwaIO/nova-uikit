@@ -5,7 +5,7 @@
 
 import { cn, DrawnCheck, NovaSetIcon, QuasarLoader, useNovaSounds } from '@tuwaio/nova-core';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
-import React, { ComponentPropsWithoutRef, ComponentType, useCallback, useEffect, useRef, useState } from 'react';
+import React, { ComponentType, useCallback, useEffect, useRef, useState } from 'react';
 
 import { useNovaConnectLabels } from '../hooks/useNovaConnectLabels';
 
@@ -96,24 +96,6 @@ export type EmptyStateProps = {
  * Customization options for BalanceDisplay component
  */
 export type BalanceDisplayCustomization = {
-  /** Override root container props */
-  containerProps?: Partial<
-    Omit<
-      ComponentPropsWithoutRef<'div'>,
-      | 'popover'
-      | 'onDrag'
-      | 'onDragEnd'
-      | 'onDragExit'
-      | 'onDragStart'
-      | 'onDragStartCapture'
-      | 'onAnimationStart'
-      | 'onAnimationEnd'
-      | 'onAnimationStartCapture'
-      | 'onAnimationEndCapture'
-      | 'onAnimationIteration'
-      | 'onAnimationIterationCapture'
-    >
-  >;
   /** Custom components */
   components?: {
     /** Custom refresh button component */
@@ -138,14 +120,8 @@ export type BalanceDisplayCustomization = {
     container?: (params: { isLoading: boolean; hasBalance: boolean }) => string;
     /** Function to generate loading state classes */
     loadingState?: () => string;
-    /** Function to generate balance value wrapper classes */
-    balanceValueWrapper?: () => string;
     /** Function to generate balance value classes */
     balanceValue?: () => string;
-    /** Function to generate balance symbol classes */
-    balanceSymbol?: () => string;
-    /** Function to generate balance icon classes */
-    balanceIcon?: () => string;
     /**
      * Returns the classes of the refresh button.
      *
@@ -155,32 +131,15 @@ export type BalanceDisplayCustomization = {
      * @returns The classes.
      */
     refreshButton?: (params: { isLoading: boolean; showSuccess: boolean }) => string;
-    /** Function to generate refresh icon classes */
-    refreshIcon?: () => string;
-    /** Function to generate success icon classes */
-    successIcon?: () => string;
     /** Function to generate empty state classes */
     emptyState?: () => string;
-  };
-  /** Custom animation variants */
-  variants?: {
-    /** Loading state animation variants */
-    loading?: Variants;
-    /** Success indicator animation variants */
-    success?: Variants;
-    /** Refresh icon animation variants */
-    refresh?: Variants;
   };
   /** Configuration options */
   config?: {
     /** Whether to show refresh button */
     showRefreshButton?: boolean;
-    /** Whether to show icon */
-    showIcon?: boolean;
     /** Success indicator duration in ms */
     successDuration?: number;
-    /** Whether to disable animations */
-    disableAnimation?: boolean;
   };
 };
 
@@ -285,13 +244,12 @@ const DefaultLoadingState: React.FC<LoadingStateProps> = ({ labels, className })
 
 const DefaultBalanceValue: React.FC<BalanceValueProps> = ({ balance, labels, className }) => {
   return (
+    // Avoid non-standard role="text" and prohibited aria-label on <p>; screen readers announce the sr-only span.
     <p
       className={cn(
         'novacon:flex novacon:items-center novacon:gap-1 novacon:text-sm novacon:font-mono novacon:text-[var(--tuwa-text-tertiary)]',
         className,
       )}
-      role="text"
-      aria-label={`${labels.walletBalance}: ${balance.value} ${balance.symbol}`}
     >
       <span aria-hidden="true">{balance.value}</span>
       <span aria-hidden="true">{balance.symbol}</span>
@@ -306,11 +264,7 @@ const DefaultBalanceValue: React.FC<BalanceValueProps> = ({ balance, labels, cla
 
 const DefaultEmptyState: React.FC<EmptyStateProps> = ({ labels, className }) => {
   return (
-    <p
-      className={cn('novacon:text-sm novacon:text-[var(--tuwa-text-tertiary)] novacon:opacity-75', className)}
-      role="text"
-      aria-label={labels.noBalanceAvailable}
-    >
+    <p className={cn('novacon:text-sm novacon:text-[var(--tuwa-text-tertiary)] novacon:opacity-75', className)}>
       <span aria-hidden="true">—</span>
       <span className="novacon:sr-only">{labels.noBalanceAvailable}</span>
     </p>

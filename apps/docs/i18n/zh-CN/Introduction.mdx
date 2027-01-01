@@ -21,13 +21,13 @@
 
 TUWA 按阶段构建，每个阶段都建立在之前的阶段之上：
 
-| 阶段                       | 项目                                                                                                                  | 作用                         |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| **1 — 核心认证与底层原语** | [SIWX](https://siwx.docs.tuwa.io/)、[Orbit Utils](https://orbit.docs.tuwa.io/)                                        | CAIP-122 身份认证与多链原语  |
-| **2 — 状态机与连接层**     | [Satellite Connect](https://satellite.docs.tuwa.io/)、[Pulsar](https://pulsar.docs.tuwa.io/)                          | 钱包连接状态机与交易追踪     |
-| **3 — 服务端与状态同步**   | [Quasar Cloud](https://docs.tuwa.io/quasar) 或自部署的 [Quasar Community](https://github.com/TuwaIO/quasar-community) | 交易索引与跨设备同步         |
-| **4 — 用户界面组件**       | **Nova UI Kit**                                                                                                       | React 设计系统与组件         |
-| **5 — SDK 统一集成层**     | [TUWA SDK](https://sdk.docs.tuwa.io/)                                                                                 | 通过一个依赖重导出以上各阶段 |
+| 阶段                       | 项目                                                                                                                       | 作用                         |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| **1 — 核心认证与底层原语** | [SIWX](https://siwx.docs.tuwa.io/)、[Orbit Utils](https://orbit.docs.tuwa.io/)                                             | CAIP-122 身份认证与多链原语  |
+| **2 — 状态机与连接层**     | [Satellite Connect](https://satellite.docs.tuwa.io/)、[Pulsar](https://pulsar.docs.tuwa.io/)                               | 钱包连接状态机与交易追踪     |
+| **3 — 服务端与状态同步**   | [TUWA Quasar Cloud](https://docs.tuwa.io/quasar) 或自部署的 [Quasar Community](https://github.com/TuwaIO/quasar-community) | 交易索引与跨设备同步         |
+| **4 — 用户界面组件**       | **Nova UI Kit**                                                                                                            | React 设计系统与组件         |
+| **5 — SDK 统一集成层**     | [TUWA SDK](https://sdk.docs.tuwa.io/)                                                                                      | 通过一个依赖重导出以上各阶段 |
 
 Nova Connect 渲染 Satellite Connect 的状态仓库，并通过 SIWX 完成用户登录；Nova Transactions 渲染 Pulsar 的状态仓库（可与 Quasar 同步）；两者都使用 Orbit Utils 提供的链相关工具函数。Nova Transactions 是可选的：只有当您向 Nova Connect 提供 Pulsar 状态仓库时，它才会显示交易历史。
 

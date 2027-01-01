@@ -9,6 +9,7 @@ import {
   ExternalLinkIcon,
   NovaSetIcon,
   primaryButtonClasses,
+  safeHttpUrl,
   standardButtonClasses,
   useNovaSounds,
 } from '@tuwaio/nova-core';
@@ -19,8 +20,6 @@ import {
   getConnectorTypeFromName,
   getNetworkData,
   IMPERSONATED_CONNECTOR_ID,
-  impersonatedHelpers,
-  isAddress,
   OrbitAdapter,
   TuwaErrorState,
   waitFor,
@@ -43,7 +42,9 @@ import { useWalletConnectors } from '../../hooks/useWalletConnectors';
 import { Connector, SatelliteStoreContext, useSatelliteConnectStore } from '../../satellite';
 import { InitialChains } from '../../types';
 import { getConnectChainId, getFilteredConnectors } from '../../utils';
+import { isValidImpersonatedAddress, setImpersonatedAddressForAdapter } from '../../utils/impersonated';
 import { isConnectedAfterAttempt } from '../../utils/isConnectedAfterAttempt';
+import { isImpersonatedConnector } from '../ConnectedModal/connectorName';
 import { AboutWallets, AboutWalletsCustomization } from './AboutWallets';
 import { Connecting, ConnectingCustomization } from './Connecting';
 import { ConnectorsSelections, ConnectorsSelectionsCustomization } from './ConnectorsSelections';
@@ -84,7 +85,7 @@ export interface ConnectModalData {
   /** Address typed in the impersonation form */
   impersonatedAddress: string;
   /** Whether the wallet has just connected (`true` for 500 ms before the modal closes) */
-  isConnected: boolean;
+  justConnected: boolean;
   /** Whether modal is open */
   isOpen: boolean;
   /** `connectionError` of the Satellite store, or `null` */
@@ -446,9 +447,9 @@ export type ConnectModalCustomization = {
        */
       about?: (modalData: ConnectModalData) => void;
       /**
-       * Replaces "Connect" of the impersonation form. By default it checks the address, saves it to `localStorage`
-       * (`satellite-connect:impersonatedAddress`, through `impersonatedHelpers` of `@tuwaio/orbit-core`) and connects
-       * the impersonated connector.
+       * Replaces "Connect" of the impersonation form. By default it validates the address for the selected network,
+       * saves it to `localStorage` (`satellite-connect:impersonatedAddress` for EVM or
+       * `satellite-connect:impersonatedSolanaAddress` for Solana) and connects the impersonated connector.
        *
        * @param modalData - State of the modal.
        * @returns Resolves when the action finishes.
@@ -488,26 +489,6 @@ export type ConnectModalCustomization = {
        * @returns The label.
        */
       backButton?: (modalData: ConnectModalData) => string;
-    };
-    /**
-     * Animation configuration.
-     *
-     * @deprecated No longer applied: the screens have no layout transition, and `DialogContent` of
-     * `@tuwaio/nova-core` follows the height of the content. It will be removed in the next major version.
-     */
-    animation?: {
-      /**
-       * Duration of the former layout transition between screens, in seconds.
-       *
-       * @deprecated No longer applied (a layout transition stretched the window for a frame after a size change).
-       */
-      layoutDuration?: number;
-      /**
-       * Set the duration of the former layout transition to `0`.
-       *
-       * @deprecated No longer applied.
-       */
-      disabled?: boolean;
     };
   };
   /** Child component customizations */
@@ -694,7 +675,7 @@ const DefaultActionButton = forwardRef<HTMLButtonElement, ConnectModalActionButt
       className={cn(primaryButtonClasses, className)}
       {...props}
     >
-      {loading ? 'Loading...' : children}
+      {loading ? modalData.labels.loading : children}
     </button>
   ),
 );
@@ -777,12 +758,13 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
     selectedAdapter,
     setSelectedAdapter,
     connectModalAdapter,
-    isConnected,
+    justConnected,
     activeConnector,
     impersonatedAddress,
   } = useNovaConnect();
 
   const connectionError = useSatelliteConnectStore((store) => store.connectionError);
+  const connecting = useSatelliteConnectStore((store) => store.connecting);
   const connect = useSatelliteConnectStore((store) => store.connect);
   const activeConnection = useSatelliteConnectStore((store) => store.activeConnection);
 
@@ -792,6 +774,10 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
   const resetConnectionError = useSatelliteConnectStore((state) => state.resetConnectionError);
   // The tab of the list when a wallet was chosen
   const tabBeforeChoice = useRef<OrbitAdapter | undefined>(undefined);
+  // Tracks prior open state so programmatic closes clear connectionError without clearing unrelated errors on initial mount
+  const wasOpenRef = useRef(isConnectModalOpen);
+  // Closes the window a moment after a wallet has connected
+  const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // The wallets of the store while the modal is open, updated when wallets are added after it opened
   const connectors = useWalletConnectors({ enabled: isConnectModalOpen });
@@ -808,7 +794,7 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
       selectedAdapter,
       activeConnector,
       impersonatedAddress,
-      isConnected,
+      justConnected,
       isOpen: isConnectModalOpen,
       error: connectionError ?? null,
       connectors: connectors!,
@@ -820,7 +806,7 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
       selectedAdapter,
       activeConnector,
       impersonatedAddress,
-      isConnected,
+      justConnected,
       isConnectModalOpen,
       connectionError,
       connectors,
@@ -829,14 +815,20 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
     ],
   );
 
-  // Reset modal state when opened
+  // Reset modal state when opened, and clear connectionError on programmatic close
   useEffect(() => {
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = isConnectModalOpen;
+    // The window it was to close has closed already: one opened since is not its to close
+    clearTimeout(closeTimer.current);
     if (isConnectModalOpen) {
       setConnectModalContentType('connectors');
       setSelectedAdapter(connectModalAdapter);
       setActiveConnector(undefined);
       setImpersonatedAddress('');
       setIsConnected(false);
+    } else if (wasOpen) {
+      resetConnectionError?.();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isConnectModalOpen]);
@@ -914,6 +906,9 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
    */
   const handleBack = useCallback(() => {
     const originalHandler = () => {
+      // The error of the wallet left behind. Its request stays open in the wallet: confirmed there, it still connects
+      // and closes the window
+      resetConnectionError();
       const previous = goBackContentType();
       // `selectedAdapter` is also the wallet's own chain family: Back left the list narrowed to it, with the tab of All gone
       if (previous === 'connectors' && SCREENS_OF_A_CHOICE.includes(connectModalContentType)) {
@@ -928,7 +923,14 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
       originalHandler();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handlers?.onBack, modalData, setConnectModalContentType, goBackContentType, connectModalContentType]);
+  }, [
+    handlers?.onBack,
+    modalData,
+    setConnectModalContentType,
+    goBackContentType,
+    connectModalContentType,
+    resetConnectionError,
+  ]);
 
   /**
    * Handle info button click
@@ -956,11 +958,9 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
         if (!store || !isConnectedAfterAttempt(store.getState(), connectorType)) return;
         await waitFor(() => store.getState().activeConnection?.isConnected);
         setIsConnected(true);
-        const modalCloseTime = setTimeout(() => setIsConnectModalOpen(false), 400);
-        const isConnectedTimer = setTimeout(() => setIsConnected(false), 500);
+        closeTimer.current = setTimeout(() => setIsConnectModalOpen(false), 400);
         await delay(null, 500);
-        clearTimeout(modalCloseTime);
-        clearTimeout(isConnectedTimer);
+        setIsConnected(false);
       } catch (error) {
         console.error(error);
       }
@@ -975,11 +975,16 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
   const handleNetworkClick = useCallback(
     async (adapter: OrbitAdapter, connectorType: ConnectorType) => {
       setSelectedAdapter(adapter);
+      if (activeConnector === IMPERSONATED_CONNECTOR_ID || isImpersonatedConnector(connectorType)) {
+        setImpersonatedAddress('');
+        setConnectModalContentType('impersonate');
+        return;
+      }
       setConnectModalContentType('connecting');
       await handleConnect(connectorType, adapter);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [handleConnect],
+    [activeConnector, handleConnect],
   );
 
   /**
@@ -994,8 +999,6 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
         setConnectModalContentType(
           formatConnectorName(connector.name) === IMPERSONATED_CONNECTOR_ID ? 'impersonate' : 'connecting',
         );
-      } else if (formatConnectorName(connector.name) === IMPERSONATED_CONNECTOR_ID) {
-        setConnectModalContentType('impersonate');
       } else {
         setConnectModalContentType('network');
       }
@@ -1033,6 +1036,7 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
               connectors={filteredConnectors}
               selectedAdapter={selectedAdapter}
               onClick={handleConnectorClick}
+              onConnect={handleConnect}
               setContentType={setConnectModalContentType}
               appChains={appChains}
               solanaRPCUrls={solanaRPCUrls}
@@ -1060,7 +1064,7 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
             selectedAdapter={selectedAdapter}
             connectors={filteredConnectors}
             activeConnector={activeConnector}
-            isConnected={isConnected}
+            isConnected={justConnected}
             customization={childComponents.connecting}
           />
         );
@@ -1084,7 +1088,7 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
     connectors,
     selectedAdapter,
     handleConnectorClick,
-    isConnected,
+    justConnected,
     impersonatedAddress,
   ]);
 
@@ -1106,19 +1110,21 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
         };
       case 'getWallet':
         return {
-          title: labels.choseWallet,
+          title: labels.chooseWallet,
           // A host that replaces the action decides where it leads
           isExternal: !handlers.onActionClick?.getWallet,
           onClick: () => {
             if (handlers.onActionClick?.getWallet) {
               handlers.onActionClick.getWallet(modalData);
             } else {
-              play('externalLink');
-              window.open(
-                getNetworkData(selectedAdapter ?? (Object.keys(connectors!)[0] as OrbitAdapter))?.links?.choseWallet,
-                '_blank',
-                'noopener,noreferrer',
+              // Guard against missing/unsafe URLs so window.open never opens an about:blank tab.
+              const url = safeHttpUrl(
+                getNetworkData(selectedAdapter ?? (Object.keys(connectors ?? {})[0] as OrbitAdapter))?.links
+                  ?.chooseWallet,
               );
+              if (!url) return;
+              play('externalLink');
+              window.open(url, '_blank', 'noopener,noreferrer');
             }
           },
         };
@@ -1131,41 +1137,47 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
             if (handlers.onActionClick?.about) {
               handlers.onActionClick.about(modalData);
             } else {
-              play('externalLink');
-              window.open(
-                getNetworkData(selectedAdapter ?? (Object.keys(connectors!)[0] as OrbitAdapter))?.links?.about,
-                '_blank',
-                'noopener,noreferrer',
+              const url = safeHttpUrl(
+                getNetworkData(selectedAdapter ?? (Object.keys(connectors ?? {})[0] as OrbitAdapter))?.links?.about,
               );
+              if (!url) return;
+              play('externalLink');
+              window.open(url, '_blank', 'noopener,noreferrer');
             }
           },
         };
-      case 'impersonate':
+      case 'impersonate': {
+        const targetAdapter = selectedAdapter ?? OrbitAdapter.EVM;
+        const trimmedAddress = impersonatedAddress.trim();
+        const isAddressValid = isValidImpersonatedAddress(trimmedAddress, targetAdapter);
         return {
           title: labels.connect,
-          // A click on an empty field would do nothing, and say nothing
-          disabled: !handlers.onActionClick?.impersonate && !impersonatedAddress.trim(),
+          // A click on an empty or mismatched address would do nothing, and say nothing
+          disabled: !handlers.onActionClick?.impersonate && (!trimmedAddress || !isAddressValid || !!connectionError),
           onClick: async () => {
             if (handlers.onActionClick?.impersonate) {
               await handlers.onActionClick.impersonate(modalData);
             } else {
-              const trimmedAddress = impersonatedAddress.trim();
-              if (connectionError || !trimmedAddress || !isAddress(trimmedAddress) || !!activeConnection?.isConnected)
-                return;
-              impersonatedHelpers.setImpersonated(trimmedAddress);
+              if (connectionError || !trimmedAddress || !isAddressValid || !!activeConnection?.isConnected) return;
+              setImpersonatedAddressForAdapter(trimmedAddress, targetAdapter);
               setConnectModalContentType('connecting');
               await handleConnect(
-                getConnectorTypeFromName(selectedAdapter ?? OrbitAdapter.EVM, activeConnector ?? '') as ConnectorType,
-                selectedAdapter ?? OrbitAdapter.EVM,
+                getConnectorTypeFromName(targetAdapter, activeConnector || IMPERSONATED_CONNECTOR_ID) as ConnectorType,
+                targetAdapter,
               );
             }
           },
         };
+      }
       case 'connecting':
         return connectionError && selectedAdapter && activeConnector
           ? {
               title: labels.tryAgain,
+              // Disable Try again while a connection attempt is already in flight.
+              disabled: Boolean(connecting),
+              loading: Boolean(connecting),
               onClick: async () => {
+                if (connecting) return;
                 if (handlers.onActionClick?.connecting) {
                   await handlers.onActionClick.connecting(modalData);
                 } else {
@@ -1188,6 +1200,8 @@ export const ConnectModal = memo<ConnectModalProps>(({ appChains, solanaRPCUrls,
     connectors,
     impersonatedAddress,
     connectionError,
+    connecting,
+    activeConnection,
     handleConnect,
     activeConnector,
   ]);

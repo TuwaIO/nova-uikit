@@ -4,7 +4,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # NovaConnectProviderType
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:109](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L109)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:111](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L111)
 
 State of `NovaConnectProvider`, returned by [useNovaConnect](?path=/docs/packages-nova-connect-connect-functions-usenovaconnect--docs): the provider props (without `siwx` and
 `pagination`, which are not set) and the UI state of the modals, kept in React state of the provider.
@@ -19,7 +19,7 @@ State of `NovaConnectProvider`, returned by [useNovaConnect](?path=/docs/package
 
 > **activeConnector**: `string` \| `undefined`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:207](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L207)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:215](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L215)
 
 Wallet selected in the connect modal, as `formatConnectorName` of `@tuwaio/orbit-core` returns it
 
@@ -43,7 +43,7 @@ EVM chains of the app, the viem chains of your wagmi config. See [NovaConnectApp
 
 > **connectedButtonStatus**: [`ButtonTxStatus`](?path=/docs/packages-nova-connect-connect-type-aliases-buttontxstatus--docs)
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:155](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L155)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:157](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L157)
 
 Status of the latest transaction shown by the connect button
 
@@ -53,7 +53,7 @@ Status of the latest transaction shown by the connect button
 
 > **connectedModalContentType**: [`ConnectedContentType`](?path=/docs/packages-nova-connect-connect-type-aliases-connectedcontenttype--docs)
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:181](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L181)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:189](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L189)
 
 Screen of the connected modal
 
@@ -63,7 +63,7 @@ Screen of the connected modal
 
 > **connectModalAdapter**: `OrbitAdapter` \| `undefined`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:125](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L125)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:127](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L127)
 
 The chain family the connect modal was opened on with `setIsConnectModalOpen`; `undefined` for all wallets
 
@@ -73,7 +73,7 @@ The chain family the connect modal was opened on with `setIsConnectModalOpen`; `
 
 > **connectModalContentType**: [`ConnectContentType`](?path=/docs/packages-nova-connect-connect-type-aliases-connectcontenttype--docs)
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:189](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L189)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:197](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L197)
 
 Screen of the connect modal
 
@@ -113,7 +113,7 @@ follow), or a set of your own. See `NovaIconsProvider` of `@tuwaio/nova-core`.
 
 > **impersonatedAddress**: `string`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:217](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L217)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:225](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L225)
 
 Address entered in the impersonation form
 
@@ -123,7 +123,7 @@ Address entered in the impersonation form
 
 > **isChainsListOpen**: `boolean`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:137](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L137)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:139](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L139)
 
 Whether the chain list of `ChainSelector` is open (desktop)
 
@@ -133,19 +133,9 @@ Whether the chain list of `ChainSelector` is open (desktop)
 
 > **isChainsListOpenMobile**: `boolean`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:145](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L145)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:147](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L147)
 
 Whether the chain dialog of `ChainSelector` is open (mobile)
-
-***
-
-### isConnected
-
-> **isConnected**: `boolean`
-
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:163](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L163)
-
-Whether a wallet has just connected in the connect modal (`true` for 500 ms before the modal closes)
 
 ***
 
@@ -153,7 +143,7 @@ Whether a wallet has just connected in the connect modal (`true` for 500 ms befo
 
 > **isConnectedModalOpen**: `boolean`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:127](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L127)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:129](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L129)
 
 Whether the connected modal is open
 
@@ -163,7 +153,7 @@ Whether the connected modal is open
 
 > **isConnectModalOpen**: `boolean`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:115](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L115)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:117](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L117)
 
 Whether the connect modal is open
 
@@ -173,9 +163,20 @@ Whether the connect modal is open
 
 > **isWaitingForSignature**: `boolean`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:165](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L165)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:171](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L171)
 
 Whether the wallet of a connection is asked to sign in, with `siwx`: the connect window then says so
+
+***
+
+### justConnected
+
+> **justConnected**: `boolean`
+
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:169](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L169)
+
+Whether a wallet has just connected in the connect modal (`true` for 500 ms before the modal closes). To know whether
+a wallet is connected, read `activeConnection` of the Satellite Connect store.
 
 ***
 
@@ -183,7 +184,7 @@ Whether the wallet of a connection is asked to sign in, with `siwx`: the connect
 
 > `optional` **legal?**: [`LegalConfig`](?path=/docs/packages-nova-connect-connect-interfaces-legalconfig--docs)
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:227](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L227)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:235](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L235)
 
 The `legal` prop
 
@@ -226,7 +227,7 @@ Wallet names of the "Popular" group, in order (default: WalletConnect, Porto, Co
 
 > **selectedAdapter**: `OrbitAdapter` \| `undefined`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:199](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L199)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:207](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L207)
 
 Network selected in the connect modal (`undefined` for all networks)
 
@@ -236,7 +237,7 @@ Network selected in the connect modal (`undefined` for all networks)
 
 > **setActiveConnector**: (`value`) => `void`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:213](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L213)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:221](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L221)
 
 Selects a wallet in the connect modal.
 
@@ -254,33 +255,11 @@ The formatted wallet name.
 
 ***
 
-### setConnectedButtonStatus
-
-> **setConnectedButtonStatus**: (`value`) => `void`
-
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:161](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L161)
-
-Sets the transaction status of the connect button.
-
-#### Parameters
-
-##### value
-
-[`ButtonTxStatus`](?path=/docs/packages-nova-connect-connect-type-aliases-buttontxstatus--docs)
-
-The status.
-
-#### Returns
-
-`void`
-
-***
-
 ### setConnectedModalContentType
 
 > **setConnectedModalContentType**: (`value`) => `void`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:187](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L187)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:195](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L195)
 
 Shows a screen of the connected modal.
 
@@ -302,7 +281,7 @@ The screen.
 
 > **setConnectModalContentType**: (`value`) => `void`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:195](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L195)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:203](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L203)
 
 Shows a screen of the connect modal.
 
@@ -324,7 +303,7 @@ The screen.
 
 > **setImpersonatedAddress**: (`value`) => `void`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:223](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L223)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:231](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L231)
 
 Sets the impersonated address of the connect modal (it is saved to `localStorage` only on connect).
 
@@ -346,7 +325,7 @@ The address.
 
 > **setIsChainsListOpen**: (`value`) => `void`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:143](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L143)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:145](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L145)
 
 Opens or closes the chain list of `ChainSelector` (desktop).
 
@@ -368,7 +347,7 @@ Whether the list is open.
 
 > **setIsChainsListOpenMobile**: (`value`) => `void`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:151](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L151)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:153](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L153)
 
 Opens or closes the chain dialog of `ChainSelector` (mobile).
 
@@ -386,33 +365,11 @@ Whether the dialog is open.
 
 ***
 
-### setIsConnected
-
-> **setIsConnected**: (`value`) => `void`
-
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:177](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L177)
-
-Sets the "just connected" state of the connect modal.
-
-#### Parameters
-
-##### value
-
-`boolean`
-
-The state.
-
-#### Returns
-
-`void`
-
-***
-
 ### setIsConnectedModalOpen
 
 > **setIsConnectedModalOpen**: (`value`) => `void`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:133](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L133)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:135](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L135)
 
 Opens or closes the connected modal (opening shows the main screen).
 
@@ -434,7 +391,7 @@ Whether the modal is open.
 
 > **setIsConnectModalOpen**: (`value`, `options?`) => `void`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:123](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L123)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:125](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L125)
 
 Opens or closes the connect modal (opening resets it to the wallet list).
 
@@ -461,33 +418,11 @@ Whether the modal is open.
 
 ***
 
-### setIsWaitingForSignature
-
-> **setIsWaitingForSignature**: (`value`) => `void`
-
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:171](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L171)
-
-Set by the SIWX watcher while a wallet is asked to sign in.
-
-#### Parameters
-
-##### value
-
-`boolean`
-
-Whether it is asked.
-
-#### Returns
-
-`void`
-
-***
-
 ### setSelectedAdapter
 
 > **setSelectedAdapter**: (`value`) => `void`
 
-Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:205](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L205)
+Defined in: [packages/nova-connect/src/hooks/useNovaConnect.ts:213](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useNovaConnect.ts#L213)
 
 Selects a network in the connect modal.
 

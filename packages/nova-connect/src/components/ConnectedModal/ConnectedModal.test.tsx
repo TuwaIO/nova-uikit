@@ -57,10 +57,7 @@ describe('ConnectedModal', () => {
   afterEach(() => unmount());
 
   it('has no layout animation: the window is never stretched for a frame after a size change', () => {
-    const tree = renderModal({
-      // Deprecated, no longer applied
-      customization: { animation: { layout: { duration: 0.5 } } },
-    });
+    const tree = renderModal();
 
     expect(elements(tree).filter((element) => 'layout' in element.props)).toEqual([]);
     const container = elements(tree).find((element) => element.type === motion.div);

@@ -554,7 +554,7 @@ export const ChainListRenderer: React.FC<ChainListRendererProps> = ({
         role="alert"
         aria-live="assertive"
       >
-        <span className="novacon:text-sm novacon:text-[var(--tuwa-text-error)]">{error}</span>
+        <span className="novacon:text-sm novacon:text-[var(--tuwa-error-text)]">{error}</span>
       </div>
     );
   }

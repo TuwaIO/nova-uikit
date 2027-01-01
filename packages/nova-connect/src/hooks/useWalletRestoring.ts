@@ -7,6 +7,8 @@ import { useSatelliteConnectStore } from '../satellite';
  * How long, in milliseconds, {@link useWalletRestoring} waits at most for Satellite Connect to restore the last
  * wallet. The restore waits 300 ms, then up to 1.5 s for the wallet to be listed, then reconnects it silently; an app
  * that never restores (no `initializeAutoConnect`) is not left waiting longer than this.
+ *
+ * @internal
  */
 export const WALLET_RESTORE_WAIT_MS = 5000;
 
@@ -23,8 +25,8 @@ const unknownOnServer = () => null;
  *
  * It is `true` on the server and during hydration (the storage of the browser is not read there), then only while a
  * last connection is stored (`orbit-core:lastConnectedConnector`, in `sessionStorage` or `localStorage`) and the
- * restore has not finished (`isAutoConnectFinished` of the Satellite Connect store), for at most
- * {@link WALLET_RESTORE_WAIT_MS} after mounting. It is never `true` with a connected wallet.
+ * restore has not finished (`isAutoConnectFinished` of the Satellite Connect store), for at most 5 seconds after
+ * mounting. It is never `true` with a connected wallet.
  *
  * Side effects: reads the last connection from the storage of the browser when it renders (through
  * `lastConnectedConnectorHelpers` of `@tuwaio/orbit-core`, which writes nothing) and starts one timer after mounting.

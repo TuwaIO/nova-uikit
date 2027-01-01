@@ -135,4 +135,31 @@ describe('the pages of TransactionsHistory', () => {
 
     expect(tree).toMatch(/NovaCustomScroll novatx:relative/);
   });
+
+  it('hides the pagination error indicator immediately when pagination.isError recovers to false', () => {
+    vi.useFakeTimers();
+    const renderMarked = (page: TxInMemoryPagination) =>
+      render(TransactionsHistory, {
+        adapter: { key: OrbitAdapter.EVM } as unknown as TxAdapter<EvmTransaction>,
+        transactionsPool: pool,
+        connectedWalletAddress: WALLET,
+        pagination: page,
+        customization: { classNames: { errorContainer: 'pagination-error-marker' } },
+      });
+    try {
+      renderMarked(pagination({ isError: false }));
+      renderMarked(pagination({ isError: true }));
+      vi.advanceTimersByTime(0);
+      const whileError = JSON.stringify(renderMarked(pagination({ isError: true })));
+      expect(whileError).toContain('pagination-error-marker');
+
+      // Recovery before ERROR_DISPLAY_DURATION (2500ms) must clear the indicator immediately
+      renderMarked(pagination({ isError: false }));
+      vi.advanceTimersByTime(0);
+      const afterRecovery = JSON.stringify(renderMarked(pagination({ isError: false })));
+      expect(afterRecovery).not.toContain('pagination-error-marker');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

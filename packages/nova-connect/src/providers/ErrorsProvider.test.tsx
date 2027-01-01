@@ -1,7 +1,10 @@
+import { normalizeError } from '@tuwaio/orbit-core';
+import { SIGN_IN_INTERRUPTED } from '@tuwaio/siwx-react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { render, unmount } from '../testing/hookHarness';
+import { SignInNotConfirmedError } from '../utils/isSignInNotConfirmed';
 
 vi.mock('react', async (importOriginal) => {
   const { hooks } = await import('../testing/hookHarness');
@@ -17,6 +20,7 @@ vi.mock('../components', () => ({ ToastError: () => null }));
 vi.mock('../hooks/useNovaConnectLabels', () => ({
   useNovaConnectLabels: () => ({
     connectionError: 'Connection error',
+    signInFailed: 'Sign-in failed',
     errorWhenChainSwitching: 'Switch error',
     somethingWentWrong: 'Something went wrong',
     closeToast: 'Закрити сповіщення',
@@ -104,6 +108,22 @@ describe('ErrorsProvider', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+  // The wallet had connected: with a window of the app's own the toast is all that tells the person what happened
+  it('names a sign-in the site did not confirm as that, not as a failed connection', () => {
+    storeState.value = { connectionError: normalizeError(new SignInNotConfirmedError('User rejected the request.')) };
+
+    renderProvider();
+
+    expect(titleOfLastToast()).toBe('Sign-in failed');
+  });
+
+  // They have done something else, and nothing has gone wrong
+  it('toasts no sign-in that the person interrupted by signing out', () => {
+    storeState.value = { connectionError: { message: SIGN_IN_INTERRUPTED, raw: {} } };
+    renderProvider();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   // It dismissed its own toast and then found the error already shown, so nothing was on screen
   it('keeps the toast of an error that comes again', () => {
     storeState.value = { connectionError: failed() };
@@ -137,6 +157,65 @@ describe('ErrorsProvider', () => {
     storeState.value = { connectionError: failed() };
     renderProvider();
 
+    expect(toast.error).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores and clears a stale connectionError from while connected upon disconnect', () => {
+    const staleError = failed();
+    const resetConnectionError = vi.fn();
+    storeState.value = {
+      activeConnection: { isConnected: true },
+      connectionError: staleError,
+      resetConnectionError,
+    };
+    renderProvider();
+    expect(toast.error).not.toHaveBeenCalled();
+
+    // Disconnect while staleError is still in store
+    storeState.value = {
+      activeConnection: undefined,
+      connectionError: staleError,
+      resetConnectionError,
+    };
+    renderProvider();
+
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(resetConnectionError).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not dismiss active toasts on re-render when inline dismissError handler is provided', () => {
+    const error = failed();
+    storeState.value = { connectionError: error };
+
+    renderProvider({ customization: { handlers: { dismissError: (orig) => orig() } } });
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    toast.dismiss.mockClear();
+
+    // Re-render with a fresh inline dismissError function
+    renderProvider({ customization: { handlers: { dismissError: (orig) => orig() } } });
+    expect(toast.dismiss).not.toHaveBeenCalled();
+  });
+
+  it('preserves internal cleanup alongside a custom onClose toast option', () => {
+    const customOnClose = vi.fn();
+    const props: ErrorsProviderProps = {
+      customization: {
+        toastOptions: {
+          error: () => ({ onClose: customOnClose }),
+        },
+      },
+    };
+    storeState.value = { connectionError: failed() };
+    renderProvider(props);
+    expect(toast.error).toHaveBeenCalledTimes(1);
+
+    // Closing must invoke both custom onClose and internal displayedErrorsRef cleanup
+    onCloseOfLastToast()();
+    expect(customOnClose).toHaveBeenCalledTimes(1);
+
+    // A fresh error with the same message/hash must be shown again after close
+    storeState.value = { connectionError: failed() };
+    renderProvider(props);
     expect(toast.error).toHaveBeenCalledTimes(2);
   });
 });

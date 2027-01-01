@@ -24,6 +24,7 @@ import { createContext, JSX, useCallback, useContext } from 'react';
 import { toast, ToastContentProps } from 'react-toastify';
 
 import { ToastValidationError, ToastValidationErrorCustomization } from '../components/ToastValidationError';
+import { nextPreSubmitToastId } from '../utils/preSubmitToastId';
 
 // =============================================================================
 // Shared constant — used by both the context and the ToastContainer in the provider.
@@ -57,6 +58,11 @@ export type NovaTransactionsErrorContextValue = {
    * @defaultValue `true`
    */
   enabled: boolean;
+  /**
+   * Optional provider-owned deduplication guard that records an error object and returns `true`
+   * if a pre-submit toast has already been shown for that exact error instance.
+   */
+  markPreSubmitErrorTold?: (error: unknown) => boolean;
 };
 
 const defaultContextValue: NovaTransactionsErrorContextValue = { enabled: true };
@@ -112,16 +118,19 @@ export const NovaTransactionsErrorContext = createContext<NovaTransactionsErrorC
 export function useNovaTransactionsError(): {
   showPreSubmitErrorToast: (error: unknown, options?: { title?: string; message?: string }) => void;
 } {
-  const { customization, enabled } = useContext(NovaTransactionsErrorContext);
+  const { customization, enabled, markPreSubmitErrorTold } = useContext(NovaTransactionsErrorContext);
 
   const showPreSubmitErrorToast = useCallback(
     (error: unknown, options?: { title?: string; message?: string }) => {
+      // Share pre-submit deduplication with NovaTransactionsProvider so a failed retry that throws
+      // through wrappedExecuteTxAction and propagates to TrackingTxModal renders only one toast.
+      if (markPreSubmitErrorTold?.(error)) return;
       if (!enabled) return;
 
       const message = error instanceof Error ? error.message : String(error);
       const rawError =
         error instanceof Error ? JSON.stringify({ name: error.name, message: error.message }, null, 2) : message;
-      const fieldName = (error as { field?: string }).field;
+      const fieldName = typeof error === 'object' && error !== null ? (error as { field?: string }).field : undefined;
 
       toast(
         (props: ToastContentProps): JSX.Element => (
@@ -135,14 +144,15 @@ export function useNovaTransactionsError(): {
           />
         ),
         {
-          toastId: `nova-pre-submit-${Date.now()}`,
+          // Append a monotonic counter so two errors thrown within the same millisecond do not share a toastId.
+          toastId: nextPreSubmitToastId(),
           type: 'error',
           containerId: VALIDATION_ERROR_CONTAINER_ID,
           closeOnClick: false,
         },
       );
     },
-    [enabled, customization],
+    [enabled, customization, markPreSubmitErrorTold],
   );
 
   return { showPreSubmitErrorToast };

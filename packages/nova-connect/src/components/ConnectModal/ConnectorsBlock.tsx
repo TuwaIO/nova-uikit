@@ -8,16 +8,18 @@ import {
   delay,
   formatConnectorName,
   getConnectorTypeFromName,
+  IMPERSONATED_CONNECTOR_ID,
   OrbitAdapter,
   RecentlyConnectedConnectorData,
   recentlyConnectedConnectorsListHelpers,
   waitFor,
 } from '@tuwaio/orbit-core';
-import React, { ComponentType, forwardRef, memo, useCallback, useContext, useMemo, useRef } from 'react';
+import React, { ComponentType, forwardRef, memo, useCallback, useContext, useRef, useState } from 'react';
 
 import { useNovaConnectLabels } from '../../hooks/useNovaConnectLabels';
 import { SatelliteStoreContext, useSatelliteConnectStore } from '../../satellite';
 import { getConnectChainId } from '../../utils/getConnectedChainId';
+import { isImpersonatedWalletName } from '../../utils/impersonated';
 import { isConnectedAfterAttempt } from '../../utils/isConnectedAfterAttempt';
 import { WalletIcon, WalletIconCustomization } from '../WalletIcon';
 import { ConnectCard, ConnectCardCustomization } from './ConnectCard';
@@ -307,7 +309,7 @@ export type ConnectorsBlockCustomization = {
  */
 export interface ConnectorsBlockProps extends Pick<
   ConnectorsSelectionsProps,
-  'setIsOpen' | 'setIsConnected' | 'onClick' | 'appChains' | 'solanaRPCUrls'
+  'setIsOpen' | 'setIsConnected' | 'onClick' | 'onConnect' | 'appChains' | 'solanaRPCUrls'
 > {
   /** Currently selected network adapter */
   selectedAdapter: OrbitAdapter | undefined;
@@ -444,6 +446,7 @@ export const ConnectorsBlock = memo(
         setIsConnected,
         setIsOpen,
         onClick,
+        onConnect,
         title,
         isTitleBold = false,
         isOnlyOneNetwork = false,
@@ -479,13 +482,21 @@ export const ConnectorsBlock = memo(
       const store = useContext(SatelliteStoreContext);
 
       /**
-       * Memoized recent wallets data with proper type handling
+       * Recent wallets data, kept in sync across tabs via storage events
        */
-      const recentWallets = useMemo(() => {
-        const sortedConnectors = recentlyConnectedConnectorsListHelpers.getConnectorsSortedByTime();
-        // Take top 3 most recent
-        const top3Recent = sortedConnectors.slice(0, 3);
-        return top3Recent;
+      const [recentWallets, setRecentWallets] = useState<[ConnectorType, RecentlyConnectedConnectorData][]>(() =>
+        recentlyConnectedConnectorsListHelpers.getConnectorsSortedByTime().slice(0, 3),
+      );
+
+      React.useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onStorage = (event: StorageEvent) => {
+          if (event.key === null || event.key === recentlyConnectedConnectorsListHelpers.STORAGE_KEY) {
+            setRecentWallets(recentlyConnectedConnectorsListHelpers.getConnectorsSortedByTime().slice(0, 3));
+          }
+        };
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
       }, []);
 
       /**
@@ -570,6 +581,11 @@ export const ConnectorsBlock = memo(
 
             onClick(group);
 
+            if (onConnect) {
+              await onConnect(connectorType, targetAdapter);
+              return;
+            }
+
             await connect({
               connectorType,
               chainId: getConnectChainId({ appChains, selectedAdapter: targetAdapter, solanaRPCUrls }),
@@ -577,12 +593,11 @@ export const ConnectorsBlock = memo(
 
             if (!store || !isConnectedAfterAttempt(store.getState(), connectorType)) return;
             await waitFor(() => store.getState().activeConnection?.isConnected);
+            // Also with this list gone: `onClick` of the app may show another screen of its window for the wallet
             setIsConnected(true);
-            const modalCloseTime = setTimeout(() => setIsOpen(false), 400);
-            const isConnectedTimer = setTimeout(() => setIsConnected(false), 500);
+            setTimeout(() => setIsOpen(false), 400);
             await delay(null, 500);
-            clearTimeout(modalCloseTime);
-            clearTimeout(isConnectedTimer);
+            setIsConnected(false);
           } catch (error) {
             console.error('Connection error:', error);
           } finally {
@@ -590,7 +605,7 @@ export const ConnectorsBlock = memo(
           }
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [selectedAdapter, onClick, connect, appChains, solanaRPCUrls, setIsConnected, setIsOpen],
+        [selectedAdapter, onClick, onConnect, connect, appChains, solanaRPCUrls, setIsConnected, setIsOpen],
       );
 
       /**
@@ -735,8 +750,8 @@ export const ConnectorsBlock = memo(
                   <ConnectCard
                     icon={
                       <WalletIcon
-                        icon={itemData.group.icon}
-                        name={itemData.name}
+                        icon={isImpersonatedWalletName(itemData.name) ? undefined : itemData.group.icon}
+                        name={isImpersonatedWalletName(itemData.name) ? IMPERSONATED_CONNECTOR_ID : itemData.name}
                         // Named as the card is (MetaMask), not by the connector type (metamask)
                         altText={`${itemData.group.name} ${labels.walletIcon}`}
                         customization={customization?.walletIcon}

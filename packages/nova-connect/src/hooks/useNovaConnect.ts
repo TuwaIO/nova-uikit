@@ -94,6 +94,8 @@ export interface NovaConnectProviderProps extends InitialChains {
 
 /**
  * A native balance.
+ *
+ * @internal
  */
 export interface WalletBalance {
   /** Formatted amount */
@@ -157,22 +159,28 @@ export interface NovaConnectProviderType extends Omit<
    * Sets the transaction status of the connect button.
    *
    * @param value - The status.
+   * @internal
    */
   setConnectedButtonStatus: (value: ButtonTxStatus) => void;
-  /** Whether a wallet has just connected in the connect modal (`true` for 500 ms before the modal closes) */
-  isConnected: boolean;
+  /**
+   * Whether a wallet has just connected in the connect modal (`true` for 500 ms before the modal closes). To know whether
+   * a wallet is connected, read `activeConnection` of the Satellite Connect store.
+   */
+  justConnected: boolean;
   /** Whether the wallet of a connection is asked to sign in, with `siwx`: the connect window then says so */
   isWaitingForSignature: boolean;
   /**
    * Set by the SIWX watcher while a wallet is asked to sign in.
    *
    * @param value - Whether it is asked.
+   * @internal
    */
   setIsWaitingForSignature: (value: boolean) => void;
   /**
    * Sets the "just connected" state of the connect modal.
    *
    * @param value - The state.
+   * @internal
    */
   setIsConnected: (value: boolean) => void;
 
@@ -294,6 +302,7 @@ export const useNovaConnect = (): NovaConnectProviderType => {
  *   return <p>{hasContext ? 'Nova Connect is ready' : 'NovaConnectProvider not found'}</p>;
  * }
  * ```
+ * @internal
  */
 export const useHasNovaConnectContext = (): boolean => {
   const context = useContext(NovaConnectProviderContext);

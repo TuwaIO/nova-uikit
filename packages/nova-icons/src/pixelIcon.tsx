@@ -36,6 +36,8 @@ export type NovaIcon = ((props: NovaIconProps) => ReactElement) & { displayName:
  * light theme, the cyan of the logo in the dark one), else the accent of a TUWA theme (`--tuwa-text-accent`), else the
  * TUWA orange mixed with the color of the text, which is darker on a light page and lighter on a dark one, so the lit
  * pixels read in both.
+ *
+ * @internal
  */
 export const LIT_FILL =
   'var(--tuwa-icon-accent, var(--tuwa-text-accent, color-mix(in oklab, #f05a14 80%, currentColor)))';
@@ -50,6 +52,7 @@ const MARKS = /^[#o.]+$/;
  * @param art - The rows of the grid, top first.
  * @param mark - The mark to draw (`#` or `o`).
  * @returns The path data; empty when the grid has no such pixel.
+ * @internal
  */
 export function pixelPath(art: readonly string[], mark: string): string {
   return art
@@ -161,10 +164,12 @@ export function createPixelIcon(name: string, art: readonly string[]): NovaIcon 
       focusable="false"
       data-slot="icon"
       data-motion={motion}
-      {...(title ? { role: 'img', 'aria-labelledby': titleId } : { 'aria-hidden': true })}
+      // Only link aria-labelledby when titleId is supplied so SVG keeps no undefined attribute;
+      // assistive tech reads the child <title> directly under role="img".
+      {...(title ? { role: 'img', ...(titleId ? { 'aria-labelledby': titleId } : {}) } : { 'aria-hidden': true })}
       {...props}
     >
-      {title ? <title id={titleId}>{title}</title> : null}
+      {title ? <title {...(titleId ? { id: titleId } : {})}>{title}</title> : null}
       {drawing(motion)}
     </svg>
   );

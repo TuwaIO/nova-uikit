@@ -27,6 +27,8 @@ export const ukrainianLabels: NovaConnectLabels = {
   cannotConnectWallet: `Не вдається підключитись до гаманця. Спробуйте знову або використайте інший з'єднувач.`,
   requestDeclined: 'Запит відхилено',
   requestDeclinedInWallet: 'Ви відхилили запит у гаманці. Спробуйте знову, коли будете готові.',
+  signInFailed: 'Не вдалося увійти',
+  signInNotConfirmed: 'Сайт не підтвердив вхід. Перезавантажте сторінку та спробуйте знову.',
   restoringWallet: 'Відновлюємо гаманець…',
 
   // Стани транзакцій - Індикатори статусу для блокчейн транзакцій
@@ -74,6 +76,9 @@ export const ukrainianLabels: NovaConnectLabels = {
   // Форма імітації - Підписи для функції імітації адреси гаманця
   enterWalletAddressOrAddressName: 'Введіть адресу гаманця або його ім’я для імітації',
   walletAddressPlaceholder: '0x...',
+  solanaAddressPlaceholder: 'Адреса Solana',
+  solanaImpersonateReadOnlyNotice:
+    'Режим тільки читання: баланси, історія та відстеження транзакцій працюють. Підпис, надсилання транзакцій і вхід через гаманець вимкнено.',
 
   // Повідомлення про помилки - Повідомлення про помилки для користувача
   noConnectorsFound: `З'єднувачі не знайдені`,
@@ -90,7 +95,7 @@ export const ukrainianLabels: NovaConnectLabels = {
   walletKeyToDigitalWorld:
     'Ваш гаманець — це ключ до цифрового світу та технологія, яка робить можливим дослідження web3.',
   iDontHaveWallet: 'У мене немає гаманця',
-  choseWallet: 'Оберіть гаманець',
+  chooseWallet: 'Оберіть гаманець',
 
   // Слайди про гаманці - Освітній контент карусель, що пояснює переваги гаманців
   keyToNewInternet: 'Ключ до нового Інтернету',
@@ -150,7 +155,6 @@ export const ukrainianLabels: NovaConnectLabels = {
   legalTerms: 'Умовами використання',
   legalPrivacy: 'Політикою конфіденційності',
   legalPrivacyIntro: 'Ознайомтеся з нашою',
-  legalAnd: 'та',
 
   // Тексти для скринрідерів і стани (заповнювачі у фігурних дужках замінюють компоненти)
   carousel: 'карусель',

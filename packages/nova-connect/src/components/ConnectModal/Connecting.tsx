@@ -2,13 +2,22 @@
  * @file Connecting component with comprehensive customization options and connection status display.
  */
 
-import { cn, DrawnCheck, DrawnCross, formatLabel, MorphText } from '@tuwaio/nova-core';
-import { formatConnectorName, getNetworkData, OrbitAdapter } from '@tuwaio/orbit-core';
+import { cn, DrawnCheck, DrawnCross, formatLabel, MorphText, safeJsonStringify } from '@tuwaio/nova-core';
+import {
+  formatConnectorName,
+  getNetworkData,
+  getWalletFromConnectorType,
+  IMPERSONATED_CONNECTOR_ID,
+  OrbitAdapter,
+} from '@tuwaio/orbit-core';
 import React, { ComponentType, forwardRef, memo, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { useNovaConnectLabels } from '../../hooks';
 import { NovaConnectProviderContext } from '../../hooks/useNovaConnect';
 import { useSatelliteConnectStore } from '../../satellite';
+import { isImpersonatedWalletName } from '../../utils/impersonated';
+import { isSignInInterrupted } from '../../utils/isSignInInterrupted';
+import { isSignInNotConfirmed } from '../../utils/isSignInNotConfirmed';
 import { isUserRejection } from '../../utils/isUserRejection';
 import { WalletIcon, WalletIconCustomization } from '../WalletIcon';
 import { GroupedConnector } from './ConnectModal';
@@ -32,13 +41,16 @@ export interface ConnectingStatusData {
   /** Connection state */
   state: ConnectionState;
   /**
-   * The heading: `customErrorMessage` or the `connectionError` label, `connectedSuccessfully`, or `connectingTo`
-   * followed by the name of the wallet (the `name` of `currentConnector`, such as `MetaMask`)
+   * The heading: `customErrorMessage` or the `connectionError` label (`requestDeclined` for a request declined in the
+   * wallet, `signInFailed` for a sign-in the site did not confirm, `cancelled` for one that a sign-out interrupted),
+   * `connectedSuccessfully`, or `connectingTo` followed by the name of the wallet (the `name` of `currentConnector`, such as
+   * `MetaMask`)
    */
   message: string;
   /**
    * Text under the heading in the `error` state (`customErrorMessage` with `showDetailedError`, or the
-   * `cannotConnectWallet` label), otherwise `null`
+   * `cannotConnectWallet` label, `requestDeclinedInWallet` for a request declined in the wallet, `signInNotConfirmed` for a
+   * sign-in the site did not confirm), otherwise `null`, as for a sign-in that a sign-out interrupted
    */
   errorMessage: string | null;
   /** The `activeConnector` prop */
@@ -403,7 +415,8 @@ function findActiveConnector(
   activeConnector: string | undefined,
 ): GroupedConnector | null {
   if (!activeConnector) return null;
-  const type = activeConnector.toLowerCase();
+  const normalizedInput = getWalletFromConnectorType(activeConnector) ?? activeConnector;
+  const type = normalizedInput.toLowerCase();
   const types = connectors.map((connector) => formatConnectorName(connector.name).toLowerCase());
   const index = types.indexOf(type);
   if (index !== -1) return connectors[index];
@@ -604,14 +617,12 @@ export const Connecting = memo(
       const customConfig = customization?.config;
 
       /**
-       * Find the current connector configuration
-       */
-      /**
-       * Handle cleanup when activeConnector is cleared
+       * Reset tracked state when activeConnector is cleared without marking the mounted component unmounted.
        */
       useEffect(() => {
         if (!activeConnector) {
-          performDefaultCleanup();
+          prevStateRef.current = null;
+          prevStatusDataRef.current = null;
         }
       }, [activeConnector]);
 
@@ -629,14 +640,27 @@ export const Connecting = memo(
        */
       const connectionState: ConnectionState =
         connectionError || customErrorMessage ? 'error' : isConnected ? 'success' : 'connecting';
+      const hasOwnWords = connectionState === 'error' && !customErrorMessage;
+      // The wallet connected and signed, and the site did not let the person in: another wallet would not help. Before the
+      // next one: a server may word its answer as a wallet does
+      const notConfirmed = hasOwnWords && isSignInNotConfirmed(connectionError);
       // The person declined the request in the wallet (the connection or the sign-in message): their action, said in
       // their words. "Cannot connect to the wallet" was wrong for it: the wallet had connected
-      const declined = connectionState === 'error' && !customErrorMessage && isUserRejection(connectionError);
+      const declined = hasOwnWords && !notConfirmed && isUserRejection(connectionError);
+      // They signed out while the wallet was asked to sign: nothing has gone wrong, and nothing is left to explain
+      const cancelled = hasOwnWords && !notConfirmed && isSignInInterrupted(connectionError);
+      const errorLabel = notConfirmed
+        ? labels.signInFailed
+        : declined
+          ? labels.requestDeclined
+          : cancelled
+            ? labels.cancelled
+            : labels.connectionError;
       // What a screen reader hears of the state
       const stateLabel = {
         connecting: labels.connecting,
         success: labels.connectedSuccessfully,
-        error: declined ? labels.requestDeclined : labels.connectionError,
+        error: errorLabel,
       }[connectionState];
 
       /**
@@ -645,7 +669,7 @@ export const Connecting = memo(
       const displayMessage = (() => {
         switch (connectionState) {
           case 'error':
-            return customErrorMessage || (declined ? labels.requestDeclined : labels.connectionError);
+            return customErrorMessage || errorLabel;
           case 'success':
             return labels.connectedSuccessfully;
           case 'connecting':
@@ -670,13 +694,15 @@ export const Connecting = memo(
       }, [connectionState]);
 
       const errorMessage =
-        connectionState !== 'error'
+        connectionState !== 'error' || cancelled
           ? null
           : customErrorMessage && showDetailedError
             ? customErrorMessage
-            : declined
-              ? labels.requestDeclinedInWallet
-              : labels.cannotConnectWallet;
+            : notConfirmed
+              ? labels.signInNotConfirmed
+              : declined
+                ? labels.requestDeclinedInWallet
+                : labels.cannotConnectWallet;
 
       /**
        * Memoized status data
@@ -763,7 +789,7 @@ export const Connecting = memo(
       });
 
       useEffect(() => {
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current || !activeConnector) return;
 
         if (prevStateRef.current !== connectionState) {
           onStateChanged(connectionState, statusData);
@@ -771,7 +797,7 @@ export const Connecting = memo(
         }
 
         prevStatusDataRef.current = statusData;
-      }, [connectionState, statusData]);
+      }, [activeConnector, connectionState, statusData]);
 
       useEffect(() => {
         isMountedRef.current = true;
@@ -874,8 +900,8 @@ export const Connecting = memo(
               statusData={statusData}
             >
               <WalletIcon
-                icon={currentConnector.icon}
-                name={activeConnector}
+                icon={isImpersonatedWalletName(activeConnector) ? undefined : currentConnector.icon}
+                name={isImpersonatedWalletName(activeConnector) ? IMPERSONATED_CONNECTOR_ID : activeConnector}
                 altText={`${walletName} ${labels.walletIcon}`}
                 showLoading={connectionState === 'connecting'}
                 customization={customization?.walletIcon}
@@ -944,7 +970,7 @@ export const Connecting = memo(
                   {labels.copyRawError}
                 </summary>
                 <pre className="novacon:mt-2 novacon:p-3 novacon:bg-[var(--tuwa-bg-muted)] novacon:rounded-[var(--tuwa-rounded-corners)] novacon:text-xs novacon:font-mono novacon:text-[var(--tuwa-text-secondary)] novacon:overflow-auto novacon:max-h-32">
-                  {JSON.stringify(connectionError, null, 2)}
+                  {safeJsonStringify(connectionError, 2)}
                 </pre>
               </CustomErrorDetails>
             )}

@@ -16,45 +16,15 @@ Customization options for BalanceDisplay component
 
 > `optional` **classNames?**: `object`
 
-Defined in: [packages/nova-connect/src/components/BalanceDisplay.tsx:129](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/BalanceDisplay.tsx#L129)
+Defined in: [packages/nova-connect/src/components/BalanceDisplay.tsx:111](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/BalanceDisplay.tsx#L111)
 
 Custom class name generators
-
-#### balanceIcon?
-
-> `optional` **balanceIcon?**: () => `string`
-
-Function to generate balance icon classes
-
-##### Returns
-
-`string`
-
-#### balanceSymbol?
-
-> `optional` **balanceSymbol?**: () => `string`
-
-Function to generate balance symbol classes
-
-##### Returns
-
-`string`
 
 #### balanceValue?
 
 > `optional` **balanceValue?**: () => `string`
 
 Function to generate balance value classes
-
-##### Returns
-
-`string`
-
-#### balanceValueWrapper?
-
-> `optional` **balanceValueWrapper?**: () => `string`
-
-Function to generate balance value wrapper classes
 
 ##### Returns
 
@@ -140,33 +110,13 @@ Whether the success check is shown after a refresh.
 
 The classes.
 
-#### refreshIcon?
-
-> `optional` **refreshIcon?**: () => `string`
-
-Function to generate refresh icon classes
-
-##### Returns
-
-`string`
-
-#### successIcon?
-
-> `optional` **successIcon?**: () => `string`
-
-Function to generate success icon classes
-
-##### Returns
-
-`string`
-
 ***
 
 ### components?
 
 > `optional` **components?**: `object`
 
-Defined in: [packages/nova-connect/src/components/BalanceDisplay.tsx:118](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/BalanceDisplay.tsx#L118)
+Defined in: [packages/nova-connect/src/components/BalanceDisplay.tsx:100](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/BalanceDisplay.tsx#L100)
 
 Custom components
 
@@ -200,21 +150,9 @@ Custom refresh button component
 
 > `optional` **config?**: `object`
 
-Defined in: [packages/nova-connect/src/components/BalanceDisplay.tsx:175](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/BalanceDisplay.tsx#L175)
+Defined in: [packages/nova-connect/src/components/BalanceDisplay.tsx:138](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/BalanceDisplay.tsx#L138)
 
 Configuration options
-
-#### disableAnimation?
-
-> `optional` **disableAnimation?**: `boolean`
-
-Whether to disable animations
-
-#### showIcon?
-
-> `optional` **showIcon?**: `boolean`
-
-Whether to show icon
 
 #### showRefreshButton?
 
@@ -227,41 +165,3 @@ Whether to show refresh button
 > `optional` **successDuration?**: `number`
 
 Success indicator duration in ms
-
-***
-
-### containerProps?
-
-> `optional` **containerProps?**: `Partial`\<`Omit`\<`ComponentPropsWithoutRef`\<`"div"`\>, `"popover"` \| `"onDrag"` \| `"onDragEnd"` \| `"onDragExit"` \| `"onDragStart"` \| `"onDragStartCapture"` \| `"onAnimationStart"` \| `"onAnimationEnd"` \| `"onAnimationStartCapture"` \| `"onAnimationEndCapture"` \| `"onAnimationIteration"` \| `"onAnimationIterationCapture"`\>\>
-
-Defined in: [packages/nova-connect/src/components/BalanceDisplay.tsx:100](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/BalanceDisplay.tsx#L100)
-
-Override root container props
-
-***
-
-### variants?
-
-> `optional` **variants?**: `object`
-
-Defined in: [packages/nova-connect/src/components/BalanceDisplay.tsx:166](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/BalanceDisplay.tsx#L166)
-
-Custom animation variants
-
-#### loading?
-
-> `optional` **loading?**: `Variants`
-
-Loading state animation variants
-
-#### refresh?
-
-> `optional` **refresh?**: `Variants`
-
-Refresh icon animation variants
-
-#### success?
-
-> `optional` **success?**: `Variants`
-
-Success indicator animation variants

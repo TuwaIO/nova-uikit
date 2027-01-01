@@ -6,8 +6,9 @@ import { EVMConnectorsWatcher } from '@tuwaio/nova-connect/evm';
 import { SatelliteConnectProvider, useSatelliteConnectStore } from '@tuwaio/nova-connect/satellite';
 import { SolanaConnectorsWatcher } from '@tuwaio/nova-connect/solana';
 import { NovaTransactionsProvider, type NovaTransactionsProviderProps } from '@tuwaio/nova-transactions/providers';
-import { createBoundedUseStore, createPulsarStore, Transaction } from '@tuwaio/pulsar-core';
+import { createPulsarStore, Transaction } from '@tuwaio/pulsar-core';
 import { pulsarEvmAdapter } from '@tuwaio/pulsar-evm';
+import { createBoundedUseStore } from '@tuwaio/pulsar-react';
 import { pulsarSolanaAdapter } from '@tuwaio/pulsar-solana';
 import { createDefaultTransports, impersonated, safeSdkOptions } from '@tuwaio/satellite-evm';
 import { satelliteEVMAdapter } from '@tuwaio/satellite-evm';
@@ -32,6 +33,7 @@ import {
 import { novaConnectLabels, novaTransactionsLabels } from '../../i18n/novaLabels';
 import { useStorybookLocale } from '../../i18n/useStorybookLocale';
 import { connectedWalletTransactionsMock } from './connectedWalletTransactionsMock';
+import { ensureStorybookImpersonatedSolanaWallet } from './impersonatedSolana';
 
 // ============================================================================
 // App Configuration
@@ -76,6 +78,9 @@ export const wagmiConfig = createConfig({
   // installed wallets (EIP-6963)
   storage: createStorage({ storage: noopStorage }),
 });
+
+// Register the view-only Solana impersonated wallet once in the browser before the adapter reads connectors
+ensureStorybookImpersonatedSolanaWallet();
 
 // Created once: `SatelliteConnectProvider` passes a new `adapter` value to its store on every change
 const satelliteAdapters = [

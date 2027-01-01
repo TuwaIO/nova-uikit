@@ -3,7 +3,7 @@
  * blockchain hashes with copy-to-clipboard and block explorer link functionality.
  */
 
-import { cn, CopyIcon, ExternalLinkIcon, useCopyToClipboard } from '@tuwaio/nova-core';
+import { cn, CopyIcon, ExternalLinkIcon, safeHttpUrl, useCopyToClipboard } from '@tuwaio/nova-core';
 import { shortAddress } from '@tuwaio/orbit-core';
 
 import { useLabels } from '../providers/NovaTransactionsLabelsProvider';
@@ -18,6 +18,11 @@ export type HashLinkProps = {
   explorerUrl?: string;
   /** The visual style of the component. 'default' is larger, 'compact' is smaller. */
   variant?: 'default' | 'compact';
+  /**
+   * The name of the copy button, which says what it copies (`actions.copyHash` of the labels by default; the slot of a
+   * Solana transaction, for one, passes `actions.copySlot`).
+   */
+  copyLabel?: string;
   /** Additional CSS classes to apply to the container element for custom styling. */
   className?: string;
   /** Granular class names for sub-elements */
@@ -41,7 +46,15 @@ export type HashLinkProps = {
  * @param props - See {@link HashLinkProps}.
  * @returns The hash element.
  */
-export function HashLink({ label, hash, explorerUrl, variant = 'default', className, classNames }: HashLinkProps) {
+export function HashLink({
+  label,
+  hash,
+  explorerUrl,
+  variant = 'default',
+  copyLabel,
+  className,
+  classNames,
+}: HashLinkProps) {
   const { isCopied, copy } = useCopyToClipboard();
   const { actions, txError } = useLabels();
 
@@ -64,14 +77,16 @@ export function HashLink({ label, hash, explorerUrl, variant = 'default', classN
   );
 
   const hashContent = <span className={cn('', classNames?.hash)}>{shortAddress(hash)}</span>;
+  // Only link to explicit http(s) URLs; unsafe schemes fall back to plain text.
+  const safeExplorerUrl = safeHttpUrl(explorerUrl);
 
   return (
     <div className={containerClasses}>
       {label && <span className={labelClasses}>{label}:</span>}
       <div className="novatx:flex novatx:items-center novatx:gap-x-2">
-        {explorerUrl ? (
+        {safeExplorerUrl ? (
           <a
-            href={explorerUrl}
+            href={safeExplorerUrl}
             target="_blank"
             data-nova-external-link=""
             rel="noopener noreferrer"
@@ -96,8 +111,8 @@ export function HashLink({ label, hash, explorerUrl, variant = 'default', classN
             'novatx:cursor-pointer novatx:text-[var(--tuwa-text-tertiary)] novatx:transition-colors novatx:hover:text-[var(--tuwa-text-secondary)]',
             classNames?.copyButton,
           )}
-          title={isCopied ? txError.copied : actions.copy}
-          aria-label={isCopied ? txError.copied : actions.copy}
+          title={isCopied ? txError.copied : (copyLabel ?? actions.copyHash)}
+          aria-label={isCopied ? txError.copied : (copyLabel ?? actions.copyHash)}
         >
           <CopyIcon copied={isCopied} className="novatx:h-4 novatx:w-4" />
         </button>

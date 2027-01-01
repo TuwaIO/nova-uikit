@@ -43,6 +43,7 @@ export const useNovaConnectLabels = (): NovaConnectLabels => {
  *   return <span>{useNovaConnectLabel('connectWallet')}</span>;
  * }
  * ```
+ * @internal
  */
 export const useNovaConnectLabel = <K extends keyof NovaConnectLabels>(key: K): NovaConnectLabels[K] => {
   const labels = useNovaConnectLabels();
@@ -69,6 +70,7 @@ export const useNovaConnectLabel = <K extends keyof NovaConnectLabels>(key: K): 
  *   );
  * }
  * ```
+ * @internal
  */
 export const useNovaConnectLabelsSubset = <K extends keyof NovaConnectLabels>(
   keys: K[],
@@ -89,6 +91,7 @@ export const useNovaConnectLabelsSubset = <K extends keyof NovaConnectLabels>(
  * @param labels - The labels.
  * @param key - The label key.
  * @returns `true` when the trimmed label is not empty.
+ * @internal
  */
 export const hasLabel = (labels: NovaConnectLabels, key: keyof NovaConnectLabels): boolean => {
   return Boolean(labels[key]?.trim());
@@ -96,6 +99,8 @@ export const hasLabel = (labels: NovaConnectLabels, key: keyof NovaConnectLabels
 
 /**
  * Label keys by category, used by {@link useLabelsByCategory}.
+ *
+ * @internal
  */
 export type LabelCategory = {
   /** Action texts such as `connectWallet` and `disconnect` */
@@ -133,6 +138,7 @@ export type LabelCategory = {
  *   return <span>{loading}</span>;
  * }
  * ```
+ * @internal
  */
 export const useLabelsByCategory = <T extends keyof LabelCategory>(
   category: T,
@@ -162,6 +168,7 @@ export const useLabelsByCategory = <T extends keyof LabelCategory>(
  *
  * @param labels - The labels.
  * @returns `true` for the `defaultLabels` object.
+ * @internal
  */
 export const isDefaultLabels = (labels: NovaConnectLabels): boolean => {
   return labels === defaultLabels;
@@ -182,6 +189,7 @@ export const isDefaultLabels = (labels: NovaConnectLabels): boolean => {
  *
  * getLabelWithFallback({ ...defaultLabels, connectWallet: '' }, 'connectWallet', 'Connect'); // 'Connect'
  * ```
+ * @internal
  */
 export const getLabelWithFallback = (
   labels: NovaConnectLabels,
@@ -209,6 +217,7 @@ export const getLabelWithFallback = (
  *
  * const actionLabels = createLabelsSubset(defaultLabels, ['connect', 'disconnect', 'tryAgain']);
  * ```
+ * @internal
  */
 export const createLabelsSubset = <K extends keyof NovaConnectLabels>(
   labels: NovaConnectLabels,

@@ -29,6 +29,9 @@ export const germanLabels: NovaConnectLabels = {
   requestDeclined: 'Anfrage abgelehnt',
   requestDeclinedInWallet:
     'Sie haben die Anfrage in Ihrem Wallet abgelehnt. Versuchen Sie es erneut, wenn Sie bereit sind.',
+  signInFailed: 'Anmeldung fehlgeschlagen',
+  signInNotConfirmed:
+    'Die Website hat die Anmeldung nicht bestätigt. Laden Sie die Seite neu und versuchen Sie es erneut.',
   restoringWallet: 'Ihr Wallet wird wiederhergestellt…',
 
   // Transaction states - Status indicators for blockchain transactions
@@ -76,6 +79,9 @@ export const germanLabels: NovaConnectLabels = {
   // Impersonation form - Labels for wallet address impersonation feature
   enterWalletAddressOrAddressName: 'Geben Sie die Wallet-Adresse oder den Adressnamen zum Imitieren ein',
   walletAddressPlaceholder: '0x...',
+  solanaAddressPlaceholder: 'Solana-Adresse',
+  solanaImpersonateReadOnlyNotice:
+    'Nur-Lese-Modus: Guthaben, Verlauf und Transaktionsverfolgung funktionieren. Signieren, Senden von Transaktionen und Wallet-Anmeldung sind deaktiviert.',
 
   // Error messages - User-facing error notifications and descriptions
   noConnectorsFound: 'Keine Konnektoren gefunden',
@@ -93,7 +99,7 @@ export const germanLabels: NovaConnectLabels = {
   walletKeyToDigitalWorld:
     'Ihr Wallet ist der Schlüssel zur digitalen Welt und zu der Technologie, mit der Sie Web3 erkunden.',
   iDontHaveWallet: 'Ich habe kein Wallet',
-  choseWallet: 'Wallet wählen',
+  chooseWallet: 'Wallet wählen',
 
   // About Wallets slides - Educational carousel content explaining wallet benefits
   keyToNewInternet: 'Der Schlüssel zu einem neuen Internet',
@@ -154,7 +160,6 @@ export const germanLabels: NovaConnectLabels = {
   legalTerms: 'Nutzungsbedingungen',
   legalPrivacy: 'Datenschutzerklärung',
   legalPrivacyIntro: 'Lesen Sie unsere',
-  legalAnd: 'und',
 
   // Screen reader texts and states (placeholders in braces are replaced by the components)
   carousel: 'Karussell',

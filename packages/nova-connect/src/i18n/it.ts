@@ -27,6 +27,8 @@ export const italianLabels: NovaConnectLabels = {
   cannotConnectWallet: 'Impossibile collegare il wallet. Riprova o usa un altro connettore.',
   requestDeclined: 'Richiesta rifiutata',
   requestDeclinedInWallet: 'Hai rifiutato la richiesta nel tuo wallet. Riprova quando vuoi.',
+  signInFailed: 'Accesso non riuscito',
+  signInNotConfirmed: "Il sito non ha confermato l'accesso. Ricarica la pagina e riprova.",
   restoringWallet: 'Ripristino del wallet…',
 
   // Transaction states - Status indicators for blockchain transactions
@@ -74,6 +76,9 @@ export const italianLabels: NovaConnectLabels = {
   // Impersonation form - Labels for wallet address impersonation feature
   enterWalletAddressOrAddressName: "Inserisci l'indirizzo o il nome del wallet da impersonare",
   walletAddressPlaceholder: '0x...',
+  solanaAddressPlaceholder: 'Indirizzo Solana',
+  solanaImpersonateReadOnlyNotice:
+    'Modalità sola lettura: saldi, cronologia e monitoraggio delle transazioni funzionano. Firma, invio di transazioni e accesso con il wallet sono disattivati.',
 
   // Error messages - User-facing error notifications and descriptions
   noConnectorsFound: 'Nessun connettore trovato',
@@ -90,7 +95,7 @@ export const italianLabels: NovaConnectLabels = {
   walletKeyToDigitalWorld:
     'Il tuo wallet è la chiave del mondo digitale e della tecnologia che ti permette di esplorare web3.',
   iDontHaveWallet: 'Non ho un wallet',
-  choseWallet: 'Scegli un wallet',
+  chooseWallet: 'Scegli un wallet',
 
   // About Wallets slides - Educational carousel content explaining wallet benefits
   keyToNewInternet: 'La chiave di un nuovo internet',
@@ -150,7 +155,6 @@ export const italianLabels: NovaConnectLabels = {
   legalTerms: 'Termini di servizio',
   legalPrivacy: 'Informativa sulla privacy',
   legalPrivacyIntro: 'Consulta la nostra',
-  legalAnd: 'e',
 
   // Screen reader texts and states (placeholders in braces are replaced by the components)
   carousel: 'carosello',
@@ -162,7 +166,8 @@ export const italianLabels: NovaConnectLabels = {
   carouselInstructions:
     "Usa i tasti freccia per cambiare slide, Spazio o Invio per mettere in pausa o riprendere la riproduzione automatica, Home e Fine per andare alla prima e all'ultima slide. Sui dispositivi touch scorri a sinistra o a destra.",
   networkIcon: 'Rete {name}',
-  backToPreviousStep: 'Torna al passaggio precedente',
+  // Include the visible "Indietro" label in the accessible name (WCAG 2.5.3 Label in Name).
+  backToPreviousStep: 'Indietro al passaggio precedente',
   opensWalletSelectionPage: 'Apre una pagina esterna per scegliere il wallet',
   opensDocumentation: 'Apre la documentazione esterna',
   connectsImpersonatedWallet: "Collega l'indirizzo di wallet impersonato",

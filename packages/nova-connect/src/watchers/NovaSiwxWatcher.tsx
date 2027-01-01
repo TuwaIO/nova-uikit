@@ -3,11 +3,20 @@
  */
 
 import type { MinimalSatelliteConnection, SatelliteSiwxFieldOptions, UseSiwxSignInOptions } from '@tuwaio/siwx-react';
-import { getSatelliteSiwxFields, isSessionMatchingConnection, useSiwx, useSiwxSessionStore } from '@tuwaio/siwx-react';
-import { useContext, useEffect, useEffectEvent, useRef } from 'react';
+import {
+  getSatelliteSiwxFields,
+  isSessionMatchingConnection,
+  SIGN_IN_INTERRUPTED,
+  useSiwx,
+  useSiwxSessionStore,
+} from '@tuwaio/siwx-react';
+import { useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { NovaConnectProviderContext } from '../hooks/useNovaConnect';
 import { SatelliteStoreContext, useSatelliteConnectStore } from '../satellite';
+import { SignInNotConfirmedError } from '../utils/isSignInNotConfirmed';
+import { browserSession, isSameSession, recallSession } from '../utils/recallSession';
+import { hasSessionLocks, holdSession, isSessionHeldElsewhere } from '../utils/sessionLock';
 import { accountKey, isSessionForAccount } from '../utils/siwxAccount';
 
 /** How long a person who waits for a connection waits for a backend that could not answer, one try after each. */
@@ -18,6 +27,12 @@ const SERVICE_RETRY_MS = 15_000;
 
 /** A sign-in that stopped as another one started, which then has the session store to itself. */
 class SupersededSignInError extends Error {}
+
+/** A sign-in that stopped as the app started one of its own. */
+class AppSignInError extends SupersededSignInError {}
+
+/** A sign-in that stopped as the person signed out. */
+class SignedOutError extends Error {}
 
 /**
  * Thrown by `getNonce` or `verifier` when your backend could not answer (a 5xx, the network): it says nothing of the wallet
@@ -71,7 +86,9 @@ export interface NovaSiwxWatcherProps extends SatelliteSiwxFieldOptions {
    * Whether only the disconnect of a wallet clears the session (default: `false`).
    *
    * - `false`: the session is cleared, and `destroyer` called, whenever no wallet is connected after Satellite Connect
-   *   has finished reconnecting, also on a page that has had no wallet.
+   *   has finished reconnecting. A page that has had no wallet first asks the browser (Web Locks) whether another tab has
+   *   the wallet of the session, and leaves the session to that tab: such a page has a session and no wallet. Where the
+   *   browser has no Web Locks (plain http other than localhost, an old browser), it clears the session.
    * - `true`: the session is cleared, and `destroyer` called, only when no wallet is connected after a wallet that this
    *   page connected or restored has been disconnected. A page that has had no wallet keeps the session: a new tab
    *   whose last connection is in the `sessionStorage` of another tab (a wallet that is not remembered), or whose wallet
@@ -97,7 +114,11 @@ export interface NovaSiwxWatcherProps extends SatelliteSiwxFieldOptions {
   destroyer?: () => Promise<void>;
   /** Optional callback triggered immediately after successful SIWX authentication */
   onSuccess?: UseSiwxSignInOptions['onSuccess'];
-  /** Optional callback triggered if SIWX signing or verification fails */
+  /**
+   * Optional callback triggered if SIWX signing or verification fails, with the message of the error. A person who signs
+   * out while the wallet is asked to sign interrupts the sign-in: then it is `SIGN_IN_INTERRUPTED` of
+   * `@tuwaio/siwx-react`, and there is nothing to tell them.
+   */
   onError?: UseSiwxSignInOptions['onError'];
 }
 
@@ -110,6 +131,8 @@ export interface NovaSiwxWatcherProps extends SatelliteSiwxFieldOptions {
  *   a wallet prompt, then `getNonce` and `verifier` requests to your backend) before `activeConnection` holds it, and
  *   `connecting` stays `true` meanwhile. A rejection leaves the store as it was, with the error in `connectionError`, and
  *   calls `onError`. A wallet whose session is valid is asked nothing. Without `verifier` it logs a warning and asks nothing.
+ *   When it is your site that did not confirm the sign-in, the connect window says so, and does not send the person to another
+ *   wallet.
  * - After a page load nobody is asked anything: Satellite Connect restores the wallet only if the session restored by
  *   `@tuwaio/siwx-react` covers it. Otherwise the page shows Connect, and the signature comes after the click.
  * - A connected wallet that moves to another account (with the default `sessionScope` `'chain'`, also another network) is asked
@@ -121,8 +144,12 @@ export interface NovaSiwxWatcherProps extends SatelliteSiwxFieldOptions {
  *   disconnect a wallet on a change of network at once, before it is asked to sign in, and with `sessionScope` `'account'`
  *   on every change of network.
  * - When no wallet is connected, it clears the SIWX session and calls `destroyer`. After a page load it waits until Satellite
- *   Connect has finished reconnecting (`isAutoConnectFinished`), so the session restored by `@tuwaio/siwx-react` is kept. With
- *   `endSessionOnlyAfterDisconnect`, it does so only once a wallet that this page connected or restored has been disconnected.
+ *   Connect has finished reconnecting (`isAutoConnectFinished`), so the session restored by `@tuwaio/siwx-react` is kept. A page
+ *   that has had no wallet leaves the session to another tab that has its wallet. With `endSessionOnlyAfterDisconnect`, the
+ *   session is cleared only once a wallet that this page connected or restored has been disconnected.
+ * - The session is that of the browser, and the person may have signed in or out in another tab since this page looked. So the
+ *   page looks again before it asks a wallet to sign in, which is not needed for the account that has signed in there, and
+ *   before it clears a session: that of another account is of the other tab, also after a rejection here.
  *
  * @param props - See {@link NovaSiwxWatcherProps}.
  * @returns `null`.
@@ -159,10 +186,13 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
   const status = useSiwxSessionStore((s) => s.status);
   const resetSession = useSiwxSessionStore((s) => s.reset);
 
+  // Counts the times the connected wallet is to be looked at again with nothing else changed
+  const [looks, lookAgain] = useState(0);
   const lastPromptedAddress = useRef<string | null>(null);
   // The latest sign-in, and what stops it: a wallet that never answers must not hold up the next one
   const signInRun = useRef(0);
   const stopSignIn = useRef<((reason: Error) => void) | null>(null);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Wallets at the connection gate. The session of such a wallet is written before Satellite shows the wallet, and until
   // then it may look as if the active wallet had lost its session
   const walletsAtGate = useRef(0);
@@ -171,12 +201,31 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
   // a wallet that moved
   const askedAccount = useRef<string | null>(null);
   const signedInAccount = useRef<string | null>(null);
-  // The wallets (connector and address) that this page has had connected or restored, for
-  // `endSessionOnlyAfterDisconnect`; a wallet of another account disconnected after a rejected sign-in is left out
+  // Whether the browser keeps its session while that sign-in runs, as `@tuwaio/siwx-react` has it do from 1.0 on until the
+  // signature is sent: one that goes meanwhile has ended in another tab
+  const isRecordKept = useRef(false);
+  // The wallets (connector and address) that this page has had connected or restored: without one, the session may be
+  // that of another tab. A wallet not covered by the kept session and never authenticated on this page is left out when
+  // disconnected after a rejected sign-in
   const pageWallets = useRef<Set<string>>(new Set());
+  // Wallets that have been covered by the current session on this page
+  const sessionWallets = useRef<Set<string>>(new Set());
   // That wallet while it is still the active connection: Satellite removes it only after the wallet has disconnected,
   // and the renders before (the session status given back) must not add it to `pageWallets` again
   const rejectedWallet = useRef<string | null>(null);
+
+  // Cancels any active sign-in and clears any pending service-failure retry timer
+  const stopActiveSignIn = useEffectEvent((reason: string) => {
+    if (retryTimer.current !== null) {
+      clearTimeout(retryTimer.current);
+      retryTimer.current = null;
+    }
+    signInRun.current += 1;
+    stopSignIn.current?.(new SupersededSignInError(reason));
+    stopSignIn.current = null;
+    askedAccount.current = null;
+    setIsWaitingForSignature?.(false);
+  });
 
   // Callbacks and message fields are read through Effect Events: the `siwx` prop is often a new object on every render,
   // which must not re-run the effects
@@ -188,6 +237,53 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
       });
     }
   });
+
+  // Another session than the page knew is that of another tab, whatever wallets this page has had
+  const leaveToOtherTab = useEffectEvent((known: typeof session) => {
+    if (isSameSession(known, useSiwxSessionStore.getState().session)) return;
+    pageWallets.current.clear();
+    sessionWallets.current.clear();
+  });
+
+  // Has this page go by the session the browser has now, and says whether the store has changed
+  const followBrowser = useEffectEvent(() => {
+    const { session: known } = useSiwxSessionStore.getState();
+    if (!recallSession()) return false;
+    leaveToOtherTab(known);
+    return true;
+  });
+
+  // The session there is after a sign-in that came to nothing: the wallet may have been asked for minutes, and the person may
+  // have signed in or out in another tab meanwhile
+  const sessionSince = useEffectEvent((known: typeof session) => {
+    const kept = browserSession();
+    return kept || (isRecordKept.current && kept === null) ? kept : known;
+  });
+
+  // Puts the store right after such a sign-in
+  const giveBack = useEffectEvent((known: typeof session) => {
+    const now = sessionSince(known);
+    if (now) useSiwxSessionStore.setState({ status: 'authenticated', session: now, error: null });
+    else resetSession();
+    leaveToOtherTab(known);
+  });
+
+  // Whether the session is still there and has nobody here, asked again after the browser has answered: a wallet may have
+  // connected, which the store knows before the page has drawn it, or the session changed, here or in another tab
+  const isSessionLeft = useEffectEvent((address: string) => {
+    const store = satelliteStore?.getState();
+    if (store?.connecting || store?.activeConnection) return false;
+    // Signed out here meanwhile: a session the browser has by now began in another tab
+    if (useSiwxSessionStore.getState().status !== 'authenticated') return false;
+    followBrowser();
+    return useSiwxSessionStore.getState().session?.address === address;
+  });
+
+  // Tells the other tabs that this one has the wallet of the session, or may be about to
+  const hasWallet = !!activeConnection?.isConnected || isConnecting || isAutoConnectFinished === false;
+  const heldSession =
+    hasWallet && !endSessionOnlyAfterDisconnect && status === 'authenticated' ? (session?.address ?? null) : null;
+  useEffect(() => (heldSession ? holdSession(heldSession) : undefined), [heldSession]);
 
   useEffect(() => {
     const activeWallet =
@@ -204,14 +300,40 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
     signedInAccount.current = null;
     // A wallet is on its way: the session it has just signed for is written before the store shows the wallet
     if (isConnecting) return;
+    // Cancel any in-flight retry loop for a wallet that has disconnected (never while a connecting wallet is at the gate)
+    if (walletsAtGate.current === 0) {
+      stopActiveSignIn('The wallet disconnected');
+    }
     // After a page load, `@tuwaio/siwx-react` restores the saved session before Satellite reconnects the wallet:
     // keep the session until auto-connect has finished
     if (isAutoConnectFinished === false) return;
     // A page that has had no wallet (a new tab, a wallet that Satellite does not restore) keeps the shared session
     if (endSessionOnlyAfterDisconnect && pageWallets.current.size === 0) return;
+    // Nor does one end a session whose wallet another tab has: a wallet that is not remembered is in its own tab only
+    if (session && pageWallets.current.size === 0 && hasSessionLocks()) {
+      const { address } = session;
+      let isStale = false;
+      void isSessionHeldElsewhere(address).then((isHeld) => {
+        if (isHeld || isStale || !isSessionLeft(address)) return;
+        destroySession();
+        sessionWallets.current.clear();
+      });
+      return () => {
+        isStale = true;
+      };
+    }
     if (status === 'authenticated' || session) {
+      const kept = browserSession();
+      // Somebody else has signed in there since: their session is not of this wallet to end, and this effect runs for it anew
+      if (session && kept && accountKey(kept.address) !== accountKey(session.address)) {
+        giveBack(session);
+        return;
+      }
       destroySession();
     }
+    // A session that this page finds later is not of these wallets
+    pageWallets.current.clear();
+    sessionWallets.current.clear();
   }, [
     activeConnection?.isConnected,
     activeConnection?.address,
@@ -262,13 +384,19 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
       signMessage: UseSiwxSignInOptions['signer'],
       isConnectingWallet: boolean,
     ) => {
+      if (retryTimer.current !== null) {
+        clearTimeout(retryTimer.current);
+        retryTimer.current = null;
+      }
       signInRun.current += 1;
       const run = signInRun.current;
       const isCurrent = () => run === signInRun.current;
       stopSignIn.current?.(new SupersededSignInError('Another wallet is signing in'));
       setIsWaitingForSignature?.(isConnectingWallet);
 
-      const sessionBefore = useSiwxSessionStore.getState().session;
+      const { status: statusBefore, session: known } = useSiwxSessionStore.getState();
+      // A page with a wallet does not look at the browser before it adds a second one: the session may have ended there already
+      const sessionBefore = statusBefore === 'authenticated' && browserSession() === null ? null : known;
       // A sign-in that was stopped goes no further: a result of its own would write over the session of the one after it
       const never = () => new Promise<never>(() => undefined);
       const whileCurrent =
@@ -283,7 +411,8 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
             throw error;
           }
         };
-      let isServiceDown = false;
+      // Whose fault a failure is: the wallet's, unless the site answered with an error, did not answer, or gave no session
+      let failing: 'wallet' | 'service' | 'site' = 'wallet';
       let isServiceDownTold = false;
       // The same call again, so that the wallet is not asked for a new signature: a wallet that rejected one of those disconnected
       const throughServiceFailures =
@@ -292,12 +421,13 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
           for (let attempt = 0; ; attempt += 1) {
             try {
               const result = await call(...args);
-              isServiceDown = false;
+              failing = 'wallet';
               return result;
             } catch (error) {
               // By name: two copies of this package in an app would not share the class
-              if ((error as Error | null)?.name !== 'NovaSiwxServiceError') throw error;
-              isServiceDown = true;
+              const isServiceDown = (error as Error | null)?.name === 'NovaSiwxServiceError';
+              failing = isServiceDown ? 'service' : 'site';
+              if (!isServiceDown) throw error;
               const wait = isConnectingWallet ? SERVICE_RETRIES_WHILE_CONNECTING_MS[attempt] : SERVICE_RETRY_MS;
               if (wait === undefined) throw error;
               console.warn('[NovaSiwxWatcher] The SIWX backend could not answer, trying again later:', error);
@@ -305,18 +435,31 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
                 isServiceDownTold = true;
                 onError?.(error instanceof Error ? error.message : String(error));
               }
-              await new Promise((resolve) => setTimeout(resolve, wait));
+              await new Promise<void>((resolve) => {
+                retryTimer.current = setTimeout(() => {
+                  retryTimer.current = null;
+                  resolve();
+                }, wait);
+              });
               // Gone, or another sign-in started: nothing is sent for a wallet that nobody is asking any more
               if (!isCurrent()) return never();
             }
           }
         };
 
+      const verify = throughServiceFailures(verifier!);
+
       return new Promise<void>((resolve, reject) => {
         stopSignIn.current = reject;
         signIn({
           signer: whileCurrent(signMessage),
-          verifier: whileCurrent(throughServiceFailures(verifier!)),
+          verifier: whileCurrent(async (payload) => {
+            isRecordKept.current = false;
+            const signedIn = await verify(payload);
+            // What fails from here on fails by this answer: no session, or that of another account
+            failing = 'site';
+            return signedIn;
+          }),
           getNonce: getNonce && whileCurrent(throughServiceFailures(getNonce)),
           fields,
           onSuccess: (signedIn) => {
@@ -330,20 +473,37 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
           },
           // In the same tick as the error `signIn` has left in the store: a render in between took the session as ended
           onError: (message) => {
-            const keptSession =
-              !!sessionBefore && (isServiceDown || !isSessionOf(sessionBefore, connection, fields.address));
-            if (keptSession) {
-              useSiwxSessionStore.setState({ status: 'authenticated', session: sessionBefore, error: null });
-            } else if (sessionBefore) {
-              destroySession();
-            } else {
-              resetSession();
+            // The app signed out or started a sign-in of its own meanwhile, and the store holds what that left: the
+            // session before, written back, would undo the sign-out
+            const isInterrupted = message === SIGN_IN_INTERRUPTED;
+            if (isInterrupted && useSiwxSessionStore.getState().status !== 'idle') {
+              // That sign-in answers for itself. A connected wallet it leaves without a session is asked again
+              if (!isConnectingWallet) lastPromptedAddress.current = null;
+              reject(new AppSignInError(message));
+              return;
+            }
+            // After a sign-out there is nothing left to put right
+            if (!isInterrupted) {
+              const now = sessionSince(sessionBefore);
+              const isCovered = !!now && isSessionOf(now, connection, fields.address);
+              const isNew = !isSameSession(now, sessionBefore);
+              // Without its signature this wallet has no session, unless it was the service that did not answer
+              if (isCovered && !isNew && failing !== 'service') destroySession();
+              else giveBack(sessionBefore);
+              // The person has signed in there with the account of this wallet: no signature is needed any more
+              if (isCovered && isNew) {
+                resolve();
+                return;
+              }
             }
             console.warn('[NovaSiwxWatcher] SIWX authentication rejected or failed:', message);
             onError?.(message);
-            reject(new Error(message));
+            if (isInterrupted) reject(new SignedOutError(message));
+            else reject(failing === 'wallet' ? new Error(message) : new SignInNotConfirmedError(message));
           },
         }).catch(reject);
+        // The sign-in has begun
+        isRecordKept.current = !!browserSession();
       }).finally(() => {
         if (!isCurrent()) return;
         stopSignIn.current = null;
@@ -375,6 +535,8 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
         isConnected: connection.isConnected,
       };
       const fields = fieldsOf(minimalConnection);
+      // A page without a wallet goes by the browser: the person may have signed in or out in another tab since
+      if (!satelliteStore?.getState().activeConnection) followBrowser();
       const current = useSiwxSessionStore.getState();
       if (current.status === 'authenticated' && isSessionOf(current.session, minimalConnection, fields.address)) return;
       // Nobody asked for this wallet on a page load: a popup nobody expects is the last thing it should open
@@ -402,16 +564,21 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
     return () => store.setConnectionGate(undefined);
   }, [enabled, satelliteStore]);
 
-  // Nothing answers into a watcher that is gone, and nothing stays waiting for it: Satellite would stay `connecting`
-  useEffect(
-    () => () => {
-      signInRun.current += 1;
-      stopSignIn.current?.(new SupersededSignInError('The sign-in was stopped'));
-      stopSignIn.current = null;
-      setIsWaitingForSignature?.(false);
-    },
-    [setIsWaitingForSignature],
-  );
+  // Nothing answers into a watcher that is disabled or gone, and nothing stays waiting for it: Satellite would stay `connecting`
+  useEffect(() => {
+    if (!enabled) return;
+    return () => stopActiveSignIn('The sign-in was stopped');
+  }, [enabled, setIsWaitingForSignature]);
+
+  // The session ended, as with a sign-out: connected means signed in. All of the wallets: with one disconnected, the next
+  // would take over and be asked to sign in right after the person has signed out
+  const letWalletsGo = useEffectEvent(() => {
+    signedInAccount.current = null;
+    walletsGoing.current = true;
+    void disconnectAll().finally(() => {
+      walletsGoing.current = false;
+    });
+  });
 
   // A wallet that is already connected: it moved to an account or a network its session does not cover, or its session ended
   const checkActiveConnection = useEffectEvent(() => {
@@ -429,6 +596,7 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
 
       const isCovered = isSessionOf(session, minimalConnection, fields.address);
       if (isCovered && status === 'authenticated') {
+        sessionWallets.current.add(walletKey(activeConnection.connectorType, activeConnection.address));
         signedInAccount.current = promptKey;
         // A wallet that was asked before (and disconnected after a rejection) is asked again when it connects again
         lastPromptedAddress.current = null;
@@ -436,24 +604,17 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
       }
       // The wallet came back to the account of its session during a prompt for another one, which has nothing left to ask
       if (isCovered && askedAccount.current !== null && askedAccount.current !== promptKey) {
-        signInRun.current += 1;
-        stopSignIn.current?.(new SupersededSignInError('The wallet came back to its session'));
-        askedAccount.current = null;
+        // Clear any pending service-failure retry timer and stop handle so the superseded attempt cannot fire later.
+        stopActiveSignIn('The wallet came back to its session');
         lastPromptedAddress.current = null;
-        useSiwxSessionStore.setState({ status: 'authenticated', session, error: null });
+        giveBack(session);
         return;
       }
 
       const { connectorType, address } = activeConnection;
 
-      // Its session ended, as with a sign-out: connected means signed in. All of the wallets: with one disconnected, the next
-      // would take over and be asked to sign in right after the person has signed out
       if (status === 'idle' && !session && signedInAccount.current === promptKey) {
-        signedInAccount.current = null;
-        walletsGoing.current = true;
-        void disconnectAll().finally(() => {
-          walletsGoing.current = false;
-        });
+        letWalletsGo();
         return;
       }
       // They go one by one, and what the wallet library reports of those left comes back here with no session
@@ -468,6 +629,12 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
         console.warn('[NovaSiwxWatcher] Verifier not provided, skipping SIWX auto-authentication.');
         return;
       }
+      // The person may have signed in there with this account, or as somebody else, whose session a rejection here must leave as
+      // it is
+      if (followBrowser()) {
+        lookAgain((count) => count + 1);
+        return;
+      }
       lastPromptedAddress.current = promptKey;
 
       if (!activeConnection.signMessage) {
@@ -477,16 +644,27 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
       }
 
       const sessionBefore = session;
+      let isLeftToApp = false;
       askedAccount.current = promptKey;
       askToSign(minimalConnection, fields, activeConnection.signMessage, false)
         .catch((error: unknown) => {
+          isLeftToApp = error instanceof AppSignInError;
           if (error instanceof SupersededSignInError) return;
+          if (error instanceof SignedOutError) {
+            letWalletsGo();
+            return;
+          }
           // Only while it is still the active one: the person may have switched the account or the wallet during the prompt
           if (!isActiveConnection(connectorType, address)) return;
-          // A wallet of another address than the session's leaves no session behind, so with `endSessionOnlyAfterDisconnect`
-          // its disconnect does not end the session
-          if (sessionBefore && !isSessionForAccount(sessionBefore, fields.address)) {
-            const rejected = walletKey(connectorType, address);
+          // A wallet not covered by the kept session (different account, or different chain under 'chain' scope)
+          // that never held the session on this page must not count as a session disconnect under
+          // `endSessionOnlyAfterDisconnect`
+          const rejected = walletKey(connectorType, address);
+          if (
+            sessionBefore &&
+            !isSessionOf(sessionBefore, minimalConnection, fields.address) &&
+            !sessionWallets.current.has(rejected)
+          ) {
             pageWallets.current.delete(rejected);
             rejectedWallet.current = rejected;
           }
@@ -494,6 +672,9 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
         })
         .finally(() => {
           if (askedAccount.current === promptKey) askedAccount.current = null;
+          // The sign-in of the app may have failed before this wallet answered, and nothing changes any more that would
+          // have the wallet looked at
+          if (isLeftToApp) lookAgain((count) => count + 1);
         });
     } catch (err) {
       console.warn('[NovaSiwxWatcher] Failed to build SIWX fields:', err);
@@ -523,6 +704,7 @@ export function NovaSiwxWatcher(props: NovaSiwxWatcherProps) {
     status,
     session?.address,
     Boolean(verifier),
+    looks,
   ]);
 
   return null;

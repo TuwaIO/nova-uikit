@@ -77,10 +77,15 @@ export const NovaTransactionsLabelsProvider = ({
  * @returns {NovaTransactionsLabels} The complete object of UI labels.
  *
  * @example
- * const MyComponent = () => {
- * const labels = useLabels();
- * return <h1>{labels.walletModal.title}</h1>;
+ * ```tsx
+ * import { useLabels } from '@tuwaio/nova-transactions/providers';
+ *
+ * export function HistoryTitle() {
+ *   const labels = useLabels();
+ *
+ *   return <h1>{labels.transactionsModal.history.title}</h1>;
  * }
+ * ```
  */
 export const useLabels = (): NovaTransactionsLabels => {
   const inTree = useContext(LabelsContext);

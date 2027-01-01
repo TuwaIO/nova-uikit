@@ -21,3 +21,9 @@ Project: Geist & Geist Mono
 Source: https://github.com/vercel/geist-font
 Copyright 2024 The Geist Project Authors
 License: SIL Open Font License 1.1 (https://openfontlicense.org), the text is in dist/fonts/OFL-Geist.txt
+
+Project: JetBrains Mono (the Cyrillic of Geist Mono: dist/fonts/geist-mono-cyrillic-100-800.woff2 and
+dist/fonts/geist-mono-cyrillic-ext-100-800.woff2)
+Source: https://github.com/JetBrains/JetBrainsMono
+Copyright 2020 The JetBrains Mono Project Authors
+License: SIL Open Font License 1.1 (https://openfontlicense.org), the text is in dist/fonts/OFL-JetBrains-Mono.txt

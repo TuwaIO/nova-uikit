@@ -48,6 +48,16 @@ export type NovaConnectLabels = {
   /** Text under {@link NovaConnectLabels.requestDeclined}: what happened and that they may try again */
   requestDeclinedInWallet: string;
   /**
+   * Heading of the connect window, and title of the toast, when the wallet connected and the site did not confirm its sign-in
+   * (default: `Sign-in failed`)
+   */
+  signInFailed: string;
+  /**
+   * Text under {@link NovaConnectLabels.signInFailed}, and the line under the list of wallets: the site did not confirm the
+   * sign-in, and the page has to be loaded again
+   */
+  signInNotConfirmed: string;
+  /**
    * Name of the connect button while the last wallet may still come back after a page load, instead of `Connect
    * Wallet` (default: `Restoring your wallet…`)
    */
@@ -60,7 +70,10 @@ export type NovaConnectLabels = {
   error: string;
   /** Transaction status in the connect button (default: `Replaced`) */
   replaced: string;
-  /** Transaction status in the connect button (default: `Cancelled`) */
+  /**
+   * Transaction status in the connect button, and the heading of the connect window for a sign-in that a sign-out
+   * interrupted (default: `Cancelled`)
+   */
   cancelled: string;
   /** Badge of the last used wallet and title of the recent wallets section (default: `Recent`) */
   recent: string;
@@ -130,6 +143,10 @@ export type NovaConnectLabels = {
   enterWalletAddressOrAddressName: string;
   /** Placeholder of the impersonation address field (default: `0x...`) */
   walletAddressPlaceholder: string;
+  /** Placeholder of the Solana impersonation address field (default: `Solana address`) */
+  solanaAddressPlaceholder: string;
+  /** View-only notice shown on the Solana impersonation screen */
+  solanaImpersonateReadOnlyNotice: string;
 
   // Error messages - User-facing error notifications and descriptions
   /** Title shown when a network has no wallets, and the empty chain list (default: `No Connectors Found`) */
@@ -144,7 +161,7 @@ export type NovaConnectLabels = {
   pulsarAdapterRequired: string;
   /** Text shown in the transaction history without a Pulsar adapter */
   pulsarAdapterDescription: string;
-  /** Title of the network choice (default: `Select one of available network`) */
+  /** Title of the network choice (default: `Select one of the available networks`) */
   selectAvailableNetwork: string;
 
   // Get Wallet section - Onboarding content for new users without wallets
@@ -155,7 +172,7 @@ export type NovaConnectLabels = {
   /** Button of the connectors screen that opens "Get a wallet" (default: `I don't have a wallet`) */
   iDontHaveWallet: string;
   /** Button of "Get a wallet" that opens a wallet list (default: `Choose a wallet`) */
-  choseWallet: string;
+  chooseWallet: string;
 
   // About Wallets slides - Educational carousel content explaining wallet benefits
   /** Title of the first "About wallets" slide (default: `The Key to a New Internet`) */
@@ -257,13 +274,6 @@ export type NovaConnectLabels = {
    * read, not something the user agrees to, so it has a sentence of its own.
    */
   legalPrivacyIntro: string;
-  /**
-   * Word that once joined the two legal links (default: `and`).
-   *
-   * @deprecated Not used by the default legal disclaimer since the privacy policy has a sentence of its own; kept for
-   *   custom components that read it.
-   */
-  legalAnd: string;
 
   // Screen reader texts and states. Placeholders in braces, such as `{name}`, are replaced by the components.
   /** Aria-roledescription of the About wallets carousel (default: `carousel`) */

@@ -9,15 +9,19 @@ vi.mock('react', async (importOriginal) => ({
   useCallback: (fn: unknown) => fn,
 }));
 
+const store = vi.hoisted(() => ({
+  activeConnection: undefined as { isConnected: boolean } | undefined,
+  connectionError: undefined,
+}));
+
 vi.mock('../satellite', () => ({
-  useSatelliteConnectStore: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector({ activeConnection: undefined, connectionError: undefined }),
+  useSatelliteConnectStore: (selector: (state: Record<string, unknown>) => unknown) => selector(store),
 }));
 
 import { ConnectedModal } from '../components/ConnectedModal/ConnectedModal';
 import { ConnectModal } from '../components/ConnectModal/ConnectModal';
 import { NovaSiwxWatcher } from '../watchers';
-import { NovaConnectProvider } from './NovaConnectProvider';
+import { NovaConnectProvider, type NovaConnectProviderCustomizationContext } from './NovaConnectProvider';
 
 /** Whether an element of this type is anywhere in the element tree (children and props). */
 function containsType(node: ReactNode | unknown, type: unknown): boolean {
@@ -68,5 +72,23 @@ describe('NovaConnectProvider', () => {
     for (const type of [ConnectModal, ConnectedModal, Errors, NovaSiwxWatcher]) {
       expect(containsType(labels, type)).toBe(true);
     }
+  });
+
+  it.each([
+    ['a connected wallet', { isConnected: true }, true],
+    ['a wallet that is not connected yet', { isConnected: false }, false],
+    ['no wallet', undefined, false],
+  ])('tells its customization of %s', (_, activeConnection, isConnected) => {
+    store.activeConnection = activeConnection;
+    const seen: NovaConnectProviderCustomizationContext[] = [];
+    const transform = <T,>(value: T, context: NovaConnectProviderCustomizationContext) => {
+      seen.push(context);
+      return value;
+    };
+
+    NovaConnectProvider({ children: null, customization: { contextValue: { transform }, labels: { transform } } });
+    store.activeConnection = undefined;
+
+    expect(seen.map((context) => context.isConnected)).toEqual([isConnected, isConnected]);
   });
 });
