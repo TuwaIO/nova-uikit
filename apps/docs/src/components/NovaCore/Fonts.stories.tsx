@@ -13,9 +13,19 @@ const meta: Meta = {
 
 export default meta;
 
+/** How wide every letter of a line is drawn. */
+const letterWidths = (line: Element) =>
+  Array.from(line.textContent ?? '', (_, at) => {
+    const letter = document.createRange();
+    letter.setStart(line.firstChild!, at);
+    letter.setEnd(line.firstChild!, at + 1);
+    return letter.getBoundingClientRect().width;
+  });
+
 /**
  * Geist Mono draws the letters of every language at every weight. The font behind it in the stack is a serif one, whose letters
- * are not of one width: a letter Geist Mono does not draw changes the width of its line.
+ * are not of one width: a letter Geist Mono does not draw stands out in its line. The letters are compared with each other, not
+ * with 0.6 of the font size: Chrome on Linux draws every letter a whole number of pixels wide.
  */
 export const GeistMono: StoryObj = {
   render: () => (
@@ -32,15 +42,17 @@ export const GeistMono: StoryObj = {
   play: async ({ canvasElement }) => {
     const lines = [...canvasElement.querySelectorAll('span')];
     await expect(lines).toHaveLength(WEIGHTS.length * SAMPLES.length);
-    await waitFor(async () => {
-      await document.fonts.ready;
-      const wrong = lines.filter((line) => {
-        const { fontSize } = getComputedStyle(line);
-        // Any letter of Geist Mono is 0.6 of its size wide
-        const width = 0.6 * Number.parseFloat(fontSize) * (line.textContent ?? '').length;
-        return Math.abs(line.getBoundingClientRect().width - width) > 1;
-      });
-      await expect(wrong.map((line) => `${line.style.fontWeight} ${line.textContent}`)).toEqual([]);
-    });
+    await waitFor(
+      async () => {
+        await document.fonts.ready;
+        const wrong = lines.filter((line) => {
+          const widths = letterWidths(line);
+          return Math.max(...widths) - Math.min(...widths) > 1;
+        });
+        await expect(wrong.map((line) => `${line.style.fontWeight} ${line.textContent}`)).toEqual([]);
+        // The files of the font are first asked for here, and a busy runner takes its time
+      },
+      { timeout: 5_000 },
+    );
   },
 };
