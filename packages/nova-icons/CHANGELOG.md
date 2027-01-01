@@ -1,5 +1,37 @@
 # Changelog
 
+## [1.0.0](https://github.com/TuwaIO/nova-uikit/compare/nova-icons-v0.1.3...nova-icons-v1.0.0) (2027-01-01)
+
+
+### Features
+
+* **nova-connect:** open a view-only Solana wallet ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-core:** add safeHttpUrl and safeJsonStringify ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-core:** load missing icons from GitHub only with remoteFallback ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-icons:** add six icons for checkout, invoices and themes ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-transactions:** offer Retry only when nothing can have gone through ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+
+
+### Bug Fixes
+
+* a CommonJS project gets types of its own for every entry ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-connect:** a sign-in the site did not confirm no longer blames the wallet ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-connect:** a tab goes by the session the browser has now ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-connect:** a tab without a wallet no longer ends the session of the tab that has it ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-connect:** close the connect window after the wallet has connected ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-connect:** do not show an interrupted sign-in as an error ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-connect:** take the colors of the theme for an error, a warning and a focused button ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-connect:** tell the customization of the provider whether a wallet is connected ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-connect:** the label of the wallet list button is chooseWallet ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-connect:** the options that changed nothing are gone ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-connect:** the types of the parts of ImpersonateForm carry its name ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-connect:** useNovaConnect says justConnected of a wallet that has just connected ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-core:** draw Cyrillic in Geist Mono at every weight ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-transactions:** close the toasts of the previous wallet ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-transactions:** start a transaction once on a double click ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova-transactions:** the labels that nothing shows and toastProps are gone ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+* **nova:** set an upper bound for the peers of other authors ([edcc270](https://github.com/TuwaIO/nova-uikit/commit/edcc270971c23d65ef5706a8ebe059981445365d))
+
 ## [0.1.3](https://github.com/TuwaIO/nova-uikit/compare/nova-icons-v0.1.2...nova-icons-v0.1.3) (2026-11-13)
 
 
