@@ -7,12 +7,15 @@ vi.mock('framer-motion', async (importOriginal) => ({
   useReducedMotion: () => reduceMotion.value,
 }));
 
-const state = vi.hoisted(() => ({ settled: undefined as string | undefined }));
+const state = vi.hoisted(() => ({ settled: undefined as string | undefined, isTooLong: false }));
 const layoutEffects = vi.hoisted(() => [] as (() => unknown)[]);
 
 vi.mock('react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react')>()),
-  useState: (initial: unknown) => [typeof initial === 'string' ? (state.settled ?? initial) : initial, vi.fn()],
+  useState: (initial: unknown) => [
+    typeof initial === 'string' ? (state.settled ?? initial) : initial === false ? state.isTooLong : initial,
+    vi.fn(),
+  ],
   useRef: () => ({ current: null }),
   useEffect: vi.fn(),
   useLayoutEffect: (effect: () => unknown) => void layoutEffects.push(effect),
@@ -128,6 +131,34 @@ describe('MorphText', () => {
     expect(cancel).toHaveBeenCalledOnce();
     expect(root.style.width).toBe('');
     vi.unstubAllGlobals();
+  });
+
+  // Chrome gives an element animated a second time the style it remembers of the first (`dialogFrameHeight.ts`): a heading of two
+  // lines could take the color it had before the theme was switched
+  it('has a style of its own while a text of several lines fades in, and none after', () => {
+    reduceMotion.value = false;
+    state.settled = 'We could not confirm your payment';
+    state.isTooLong = true;
+    const tree = MorphText({ children: 'Your payment is confirmed', wrap: true }) as unknown as {
+      props: { children: unknown[] };
+    };
+    state.isTooLong = false;
+    const fade = tree.props.children[2] as { type: (props: object) => unknown; props: object };
+    const styles: Record<string, string> = {};
+    const running: { styled?: string; onfinish?: () => void } = {};
+    const text = {
+      style: {
+        setProperty: (name: string, value: string) => (styles[name] = value),
+        removeProperty: (name: string) => delete styles[name],
+      },
+      animate: () => Object.assign(running, { styled: styles['will-change'] }),
+    };
+    layoutEffects.length = 0;
+    fade.type({ ...fade.props, textRef: { current: text } });
+    layoutEffects.forEach((effect) => effect());
+    expect(running.styled).toBe('opacity');
+    running.onfinish?.();
+    expect(styles).toEqual({});
   });
 
   it('just changes the text with prefers-reduced-motion', () => {
