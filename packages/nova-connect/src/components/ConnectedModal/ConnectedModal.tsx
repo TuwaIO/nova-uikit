@@ -288,27 +288,6 @@ export type ConnectedModalCustomization = {
       /** Animation delay in seconds */
       delay?: number;
     };
-    /**
-     * The former layout animation between screens.
-     *
-     * @deprecated No longer applied: a layout animation stretched the window for a frame after a size change, and
-     * `DialogContent` of `@tuwaio/nova-core` follows the height of the content. It will be removed in the next major
-     * version.
-     */
-    layout?: {
-      /**
-       * Animation duration in seconds.
-       *
-       * @deprecated No longer applied.
-       */
-      duration?: number;
-      /**
-       * Animation easing curve.
-       *
-       * @deprecated No longer applied.
-       */
-      ease?: Easing | Easing[];
-    };
   };
   /** Custom event handlers */
   handlers?: {

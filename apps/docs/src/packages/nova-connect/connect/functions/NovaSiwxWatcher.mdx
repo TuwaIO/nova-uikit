@@ -6,7 +6,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 > **NovaSiwxWatcher**(`props`): `null`
 
-Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:130](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L130)
+Defined in: [packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx:157](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/watchers/NovaSiwxWatcher.tsx#L157)
 
 Signs wallets in with SIWX. `NovaConnectProvider` renders it with its `siwx` prop, so apps do not render it themselves. It
 renders nothing.
@@ -16,6 +16,8 @@ renders nothing.
   a wallet prompt, then `getNonce` and `verifier` requests to your backend) before `activeConnection` holds it, and
   `connecting` stays `true` meanwhile. A rejection leaves the store as it was, with the error in `connectionError`, and
   calls `onError`. A wallet whose session is valid is asked nothing. Without `verifier` it logs a warning and asks nothing.
+  When it is your site that did not confirm the sign-in, the connect window says so, and does not send the person to another
+  wallet.
 - After a page load nobody is asked anything: Satellite Connect restores the wallet only if the session restored by
   `@tuwaio/siwx-react` covers it. Otherwise the page shows Connect, and the signature comes after the click.
 - A connected wallet that moves to another account (with the default `sessionScope` `'chain'`, also another network) is asked
@@ -27,8 +29,12 @@ renders nothing.
   disconnect a wallet on a change of network at once, before it is asked to sign in, and with `sessionScope` `'account'`
   on every change of network.
 - When no wallet is connected, it clears the SIWX session and calls `destroyer`. After a page load it waits until Satellite
-  Connect has finished reconnecting (`isAutoConnectFinished`), so the session restored by `@tuwaio/siwx-react` is kept. With
-  `endSessionOnlyAfterDisconnect`, it does so only once a wallet that this page connected or restored has been disconnected.
+  Connect has finished reconnecting (`isAutoConnectFinished`), so the session restored by `@tuwaio/siwx-react` is kept. A page
+  that has had no wallet leaves the session to another tab that has its wallet. With `endSessionOnlyAfterDisconnect`, the
+  session is cleared only once a wallet that this page connected or restored has been disconnected.
+- The session is that of the browser, and the person may have signed in or out in another tab since this page looked. So the
+  page looks again before it asks a wallet to sign in, which is not needed for the account that has signed in there, and
+  before it clears a session: that of another account is of the other tab, also after a rejection here.
 
 ## Parameters
 

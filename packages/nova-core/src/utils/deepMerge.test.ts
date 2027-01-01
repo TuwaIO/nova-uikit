@@ -59,4 +59,24 @@ describe('deepMerge utility', () => {
       nested: { a: 1 },
     });
   });
+
+  it('ignores __proto__, constructor, and prototype keys to prevent prototype pollution', () => {
+    const target = { safe: 0, nested: { ok: 1 } };
+    const untrusted = JSON.parse(
+      '{"__proto__":{"polluted":true},"constructor":{"prototype":{"ctorPolluted":true}},"prototype":{"protoPolluted":true},"safe":1,"nested":{"__proto__":{"nestedPolluted":true},"ok":2}}',
+    );
+
+    const result = deepMerge(target, untrusted);
+
+    expect(result).toEqual({ safe: 1, nested: { ok: 2 } });
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
+    expect(Object.getPrototypeOf(result.nested)).toBe(Object.prototype);
+    expect(Object.hasOwn(result, 'constructor')).toBe(false);
+    expect(Object.hasOwn(result, 'prototype')).toBe(false);
+    expect('polluted' in result).toBe(false);
+    expect('nestedPolluted' in result.nested).toBe(false);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(({} as Record<string, unknown>).ctorPolluted).toBeUndefined();
+    expect(({} as Record<string, unknown>).protoPolluted).toBeUndefined();
+  });
 });

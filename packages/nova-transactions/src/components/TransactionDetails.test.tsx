@@ -212,6 +212,18 @@ describe('TransactionDetails', () => {
     expect(containsText(element, '0xsafe')).toBe(true);
   });
 
+  // Every copy button of the details was named "Copy address": the hash, the key and the JSON of the payload too
+  it('names each copy button by what it copies', () => {
+    const safeTx = { ...evmTx, txKey: '0xsafe', tracker: TransactionTracker.Safe } as EvmTransaction;
+    const element = renderDetails(safeTx);
+    const fieldOf = (label: string) => findElement(element, (props) => props.label === label);
+    const FIELDS = defaultLabels.transactionDetails;
+    expect(fieldOf(FIELDS.hash)?.props).toMatchObject({ copyLabel: 'Copy hash' });
+    expect(fieldOf(FIELDS.from)?.props).toMatchObject({ copyLabel: 'Copy address' });
+    expect(fieldOf(FIELDS.to)?.props).toMatchObject({ copyLabel: 'Copy address' });
+    expect(fieldOf(FIELDS.txKey)?.props).toMatchObject({ copyLabel: 'Copy key' });
+  });
+
   it('shows the confirmations a transaction has, and no row without any', () => {
     const pending = { ...evmTx, pending: true, status: undefined, confirmations: 1, requiredConfirmations: 3 };
     expect(containsText(renderDetails(pending as EvmTransaction), '1 / 3')).toBe(true);
@@ -248,7 +260,7 @@ describe('TransactionDetails', () => {
       ...evmTx,
       status: TransactionStatus.Failed,
       title: ['Paying order #1042', 'Paid order #1042', 'Order #1042 not paid', 'Payment replaced'],
-      description: 'Cosmos hoodie',
+      description: 'Starfield hoodie',
       error: { message: 'execution reverted' },
     } as unknown as EvmTransaction;
     const element = renderDetails(failedTx);
@@ -256,7 +268,7 @@ describe('TransactionDetails', () => {
     expect(containsText(element, defaultLabels.transactionDetails.contextTitle)).toBe(true);
     expect(containsText(element, 'Order #1042 not paid')).toBe(true);
     expect(containsText(element, 'Paying order #1042')).toBe(false);
-    expect(containsText(element, 'Cosmos hoodie')).toBe(true);
+    expect(containsText(element, 'Starfield hoodie')).toBe(true);
     expect(
       findElement(element, (props) => props.label === defaultLabels.transactionDetails.errorContext),
     ).toBeDefined();

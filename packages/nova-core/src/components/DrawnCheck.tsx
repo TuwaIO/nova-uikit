@@ -8,7 +8,7 @@ import { useContext, useState } from 'react';
 
 import { type NovaLook, useNovaIcons } from '../hooks/useNovaIcons';
 import { CHECK, CHECK_CUT, CROSS, CROSS_CUT, DISC } from '../pixel/art';
-import { PIXEL_SVG, strokeOrder, withoutCells } from '../pixel/draw';
+import { cutOut, pathOf, PIXEL_SVG, strokeOrder, withoutCells } from '../pixel/draw';
 import { cn } from '../utils';
 
 /** Props of {@link DrawnCheck} and {@link DrawnCross}. */
@@ -19,7 +19,10 @@ export type DrawnMarkProps = {
   className?: string;
   /** `pixel` or `classic`. Defaults to the look of the icon set of the closest `NovaIconsProvider` (pixel without one). */
   look?: NovaLook;
-  /** Whether the mark is simply shown, without drawing itself (the pixel look; the classic one follows its AnimatePresence). */
+  /**
+   * Whether the mark is simply shown, as one shape, without drawing itself (the pixel look; the classic one follows its
+   * AnimatePresence). Use it in a list: a mark that assembles is a square for each of its pixels.
+   */
   still?: boolean;
 };
 
@@ -36,6 +39,15 @@ const STROKE_SECONDS = { check: 0.35, cross: 0.2 } as const;
 const PIXEL_MARKS = {
   check: { plain: strokeOrder(CHECK, 'check'), disc: withoutCells(DISC, CHECK_CUT) },
   cross: { plain: strokeOrder(CROSS, 'cross'), disc: withoutCells(DISC, CROSS_CUT) },
+} as const;
+
+/**
+ * The same marks as one shape each, for one that stands still: nothing of it moves, and a list of results drew 146 squares
+ * for every row.
+ */
+const STILL_MARKS = {
+  check: { plain: pathOf(CHECK), disc: pathOf(cutOut(DISC, CHECK_CUT)) },
+  cross: { plain: pathOf(CROSS), disc: pathOf(cutOut(DISC, CROSS_CUT)) },
 } as const;
 
 function DrawnMark({
@@ -55,14 +67,21 @@ function DrawnMark({
   const isDisc = variant === 'disc';
 
   if ((look ?? setLook) === 'pixel') {
+    if (isStill) {
+      return (
+        <svg {...PIXEL_SVG} fill="none" aria-hidden="true" className={cn('novacore:block', className)}>
+          <path d={STILL_MARKS[mark][variant]} fill="currentColor" />
+        </svg>
+      );
+    }
     return (
       <svg
         {...PIXEL_SVG}
         fill="none"
         aria-hidden="true"
         className={cn('novacore:block', className)}
-        // The mark assembles from its pixels (`motion.css` of @tuwaio/nova-icons); one already there is simply shown
-        data-motion={isStill ? undefined : 'assemble'}
+        // The mark assembles from its pixels (`motion.css` of @tuwaio/nova-icons)
+        data-motion="assemble"
       >
         {PIXEL_MARKS[mark][variant].map(({ x, y }) => (
           <rect

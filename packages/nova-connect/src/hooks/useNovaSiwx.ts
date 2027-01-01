@@ -19,7 +19,10 @@ export interface UseNovaSiwxOptions extends SatelliteSiwxFieldOptions {
   getNonce?: UseSiwxSignInOptions['getNonce'];
   /** Called after a successful sign-in. */
   onSuccess?: UseSiwxSignInOptions['onSuccess'];
-  /** Called when the sign-in fails. */
+  /**
+   * Called when the sign-in fails, with the message of the error, and with `SIGN_IN_INTERRUPTED` of `@tuwaio/siwx-react`
+   * when a sign-out or a newer sign-in interrupted it: then there is nothing to tell the person.
+   */
   onError?: UseSiwxSignInOptions['onError'];
   /** Called by `signOut` after the session is cleared, for example to call a `/logout` endpoint of your backend */
   destroyer?: () => Promise<void>;

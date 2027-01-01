@@ -6,7 +6,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 > **NovaTransactionsProviderProps**\<`T`\> = `object` & `Pick`\<`ITxTrackingStore`\<`T`\>, `"closeTxTrackedModal"` \| `"executeTxAction"` \| `"initialTx"`\> & `Omit`\<`ToastContainerProps`, `"containerId"`\>
 
-Defined in: [providers/NovaTransactionsProvider.tsx:70](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-transactions/src/providers/NovaTransactionsProvider.tsx#L70)
+Defined in: [providers/NovaTransactionsProvider.tsx:74](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-transactions/src/providers/NovaTransactionsProvider.tsx#L74)
 
 Defines the props for the `NovaTransactionsProvider` component.
 
@@ -26,11 +26,15 @@ The specific transaction type, extending the base `Transaction`.
 
 The chain adapter (or array of adapters) passed through to all child components.
 
-### connectedAdapterType?
+### ~~connectedAdapterType?~~
 
 > `optional` **connectedAdapterType?**: `OrbitAdapter`
 
-The active adapter type, used for chain-specific logic in modals.
+The adapter type of the connected wallet.
+
+#### Deprecated
+
+Does nothing: each transaction names its own adapter. Leave it out.
 
 ### connectedWalletAddress?
 

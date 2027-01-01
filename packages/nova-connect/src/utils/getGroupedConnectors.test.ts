@@ -71,4 +71,19 @@ describe('getGroupedConnectors & hasAvailableConnectors', () => {
       }),
     ).toBe(true);
   });
+
+  // An app may add `injected({ target: 'metaMask' })` itself, and MetaMask announces itself too (EIP-6963, its rdns in
+  // `id`). An adapter finds the connector of a connection by this name: with a row of its own, the second connector
+  // showed its icon and opened the first
+  it('gives the connectors of one name one row, which shows the one that a connection opens', () => {
+    const added = { id: 'metaMask', name: 'MetaMask', icon: 'added' } as unknown as Connector;
+    const announced = { id: 'io.metamask', name: 'MetaMask', icon: 'announced' } as unknown as Connector;
+    const sameName = { id: 'com.other', rdns: 'com.other', name: 'Meta Mask', icon: 'other' } as unknown as Connector;
+
+    const grouped = getGroupedConnectors({ connectors: { [OrbitAdapter.EVM]: [added, announced, sameName] } });
+
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0]).toMatchObject({ name: 'MetaMask', icon: 'added', adapters: [OrbitAdapter.EVM] });
+    expect(grouped[0].connectors).toHaveLength(3);
+  });
 });

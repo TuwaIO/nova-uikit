@@ -479,7 +479,7 @@ const DefaultErrorContainer: React.FC<ConnectedModalTxHistoryErrorContainerProps
     >
       <div
         className={cn(
-          'novacon:w-12 novacon:h-12 novacon:p-2 novacon:rounded-[var(--tuwa-rounded-full)] novacon:bg-[var(--tuwa-warning-bg)] novacon:text-[var(--tuwa-warning-text)]',
+          'novacon:w-12 novacon:h-12 novacon:p-2 novacon:rounded-[var(--tuwa-rounded-full)] novacon:bg-[var(--tuwa-pending-bg)] novacon:text-[var(--tuwa-pending-text)]',
           classNames?.iconContainer,
         )}
       >

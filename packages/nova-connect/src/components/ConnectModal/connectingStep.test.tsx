@@ -1,13 +1,18 @@
 import { AnimatedHeight, ExternalLinkIcon } from '@tuwaio/nova-core';
-import { OrbitAdapter } from '@tuwaio/orbit-core';
+import { normalizeError, OrbitAdapter } from '@tuwaio/orbit-core';
+import { SIGN_IN_INTERRUPTED } from '@tuwaio/siwx-react';
 import { motion } from 'framer-motion';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { germanLabels } from '../../i18n/de';
 import { defaultLabels } from '../../i18n/en';
+import { spanishLabels } from '../../i18n/es';
+import { italianLabels } from '../../i18n/it';
 import type { NovaConnectLabels } from '../../i18n/types';
 import { ukrainianLabels } from '../../i18n/ua';
 import { chineseLabels } from '../../i18n/zh';
 import { render, unmount } from '../../testing/hookHarness';
+import { SignInNotConfirmedError } from '../../utils/isSignInNotConfirmed';
 
 vi.mock('react', async (importOriginal) => {
   const { hooks } = await import('../../testing/hookHarness');
@@ -99,6 +104,23 @@ describe('the connecting step', () => {
     vi.unstubAllGlobals();
   });
 
+  // A person who signed out while the wallet asked for the signature read "Connection error"
+  it.each([
+    ['en', defaultLabels],
+    ['uk', ukrainianLabels],
+    ['zh', chineseLabels],
+  ])('%s: says that a sign-in interrupted by a sign-out is cancelled, not that it cannot connect', (_, labels) => {
+    state.labels = labels;
+    state.connectionError = { message: SIGN_IN_INTERRUPTED, raw: { originalType: 'Error' } };
+
+    const tree = renderConnecting({});
+    expect(heading(tree)).toBe(labels.cancelled);
+    const words = elements(tree).map((element) => text(element.props.children));
+    expect(words.join(' ')).not.toContain(labels.cannotConnectWallet);
+    expect(words.join(' ')).not.toContain(labels.connectionError);
+    expect(words.join(' ')).not.toContain(SIGN_IN_INTERRUPTED);
+  });
+
   // The owner's pass of the Quasar stand: a sign-in declined in MetaMask read "Connection error · Cannot connect to the
   // wallet", though the wallet had connected and the person had only declined the message. Declining is their action
   it.each([
@@ -117,6 +139,33 @@ describe('the connecting step', () => {
     // Screen readers hear the same
     expect(text(elements(tree).find((element) => element.props.role === 'status')?.props.children)).toContain(
       labels.requestDeclined,
+    );
+  });
+
+  // The wallet had connected and signed, and the site did not let the person in: "use another connector" sent them away from
+  // a wallet that works
+  it.each([
+    ['en', defaultLabels],
+    ['uk', ukrainianLabels],
+    ['zh', chineseLabels],
+    ['es', spanishLabels],
+    ['it', italianLabels],
+    ['de', germanLabels],
+  ])('%s: says that the site did not confirm the sign-in, not that the wallet cannot connect', (_, labels) => {
+    state.labels = labels;
+    // In the words of a wallet: the error itself tells whose it is, not its text
+    state.connectionError = normalizeError(new SignInNotConfirmedError('User rejected the request.'));
+
+    const tree = renderConnecting({});
+    expect(heading(tree)).toBe(labels.signInFailed);
+    const words = elements(tree).map((element) => text(element.props.children));
+    expect(words).toContain(labels.signInNotConfirmed);
+    expect(words.join(' ')).not.toContain(labels.cannotConnectWallet);
+    expect(words.join(' ')).not.toContain(labels.connectionError);
+    expect(words.join(' ')).not.toContain(labels.requestDeclined);
+    // Screen readers hear the same
+    expect(text(elements(tree).find((element) => element.props.role === 'status')?.props.children)).toContain(
+      labels.signInFailed,
     );
   });
 
@@ -205,6 +254,58 @@ describe('the connecting step', () => {
   it('falls back to a wallet whose connector type contains the active one', () => {
     const tree = renderConnecting({ activeConnector: 'trust', connectors: [wallet('Trust Wallet Extension')] });
     expect(heading(tree)).toBe('Connecting to Trust Wallet Extension...');
+  });
+
+  it.each([
+    [OrbitAdapter.EVM, 'impersonatedwallet'],
+    [OrbitAdapter.SOLANA, 'impersonatedwallet'],
+    [OrbitAdapter.EVM, 'impersonated'],
+    [OrbitAdapter.SOLANA, 'solana:impersonatedwallet'],
+  ])(
+    'strips stale connector icons for %s impersonated wallet (%s) during connecting state',
+    (adapter, activeConnector) => {
+      const staleConnector: GroupedConnector = {
+        name: 'Impersonated Connector',
+        icon: 'data:image/svg+xml;base64,OLD_EYE',
+        adapters: [adapter],
+        connectors: [],
+      };
+      const tree = renderConnecting({
+        activeConnector,
+        selectedAdapter: adapter,
+        connectors: [staleConnector],
+      });
+      const iconEl = elements(tree).find((element) => typeof element.props.altText === 'string');
+      expect(iconEl).toBeDefined();
+      expect(iconEl?.props.icon).toBeUndefined();
+      expect(iconEl?.props.name).toBe('impersonatedwallet');
+    },
+  );
+
+  it('keeps invoking onStateChange, onSuccess, and onError after activeConnector is cleared and set again', () => {
+    const onStateChange = vi.fn();
+    const onSuccess = vi.fn();
+    const onError = vi.fn();
+    const customization = { handlers: { onStateChange, onSuccess, onError } };
+
+    renderConnecting({ activeConnector: 'metamask', isConnected: false, customization });
+    expect(onStateChange).toHaveBeenCalledWith('connecting', expect.objectContaining({ activeConnector: 'metamask' }));
+
+    onStateChange.mockClear();
+    // Clearing activeConnector must reset previous state without marking the mounted component unmounted
+    renderConnecting({ activeConnector: undefined, isConnected: false, customization });
+    expect(onStateChange).not.toHaveBeenCalled();
+
+    // Selecting a connector again must fire state callbacks normally
+    renderConnecting({ activeConnector: 'metamask', isConnected: false, customization });
+    expect(onStateChange).toHaveBeenCalledWith('connecting', expect.objectContaining({ activeConnector: 'metamask' }));
+
+    renderConnecting({ activeConnector: 'metamask', isConnected: true, customization });
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+
+    state.connectionError = { message: 'Failed', raw: {} };
+    renderConnecting({ activeConnector: 'metamask', isConnected: false, customization });
+    expect(onError).toHaveBeenCalledTimes(1);
   });
 
   // The modal on the wallet list

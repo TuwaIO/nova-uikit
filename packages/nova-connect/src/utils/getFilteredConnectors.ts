@@ -5,6 +5,8 @@ import { getGroupedConnectors, GroupedConnector } from './getGroupedConnectors';
 
 /**
  * Parameters of {@link getFilteredConnectors}.
+ *
+ * @internal
  */
 export interface GetFilteredConnectorsParams {
   /** Connectors by adapter, as `getConnectors()` of the Satellite store returns them */
@@ -46,6 +48,7 @@ function connectorMatchesAdapter(connector: unknown, selectedAdapter: OrbitAdapt
  *
  * @param params - See {@link GetFilteredConnectorsParams}.
  * @returns The wallets sorted by name (all of them when `selectedAdapter` is not set).
+ * @internal
  */
 export function getFilteredConnectors({
   connectors,
@@ -95,6 +98,7 @@ export function getFilteredConnectors({
  * @param connectors - Connectors by adapter.
  * @param adapter - The adapter to check.
  * @returns `true` when `connectors[adapter]` is a non-empty array.
+ * @internal
  */
 export function hasConnectorsForAdapter(
   connectors: Partial<Record<OrbitAdapter, Connector[]>>,

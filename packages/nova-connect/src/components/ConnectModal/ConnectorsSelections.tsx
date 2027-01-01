@@ -5,6 +5,7 @@
 import { NovaSetIcon } from '@tuwaio/nova-core';
 import { cn, isTouchDevice } from '@tuwaio/nova-core/utils';
 import {
+  ConnectorType,
   formatConnectorName,
   IMPERSONATED_CONNECTOR_ID,
   isInSecureIframe,
@@ -373,6 +374,14 @@ export interface ConnectorsSelectionsProps extends InitialChains {
    */
   onClick: (connector: GroupedConnector) => void;
   /**
+   * Optional modal-owned connection handler so close timers survive unmounting the list when switching to the
+   * connecting screen.
+   *
+   * @param connectorType - The connector identifier to connect.
+   * @param adapter - The target chain adapter.
+   */
+  onConnect?: (connectorType: ConnectorType, adapter: OrbitAdapter) => Promise<void>;
+  /**
    * Sets the "just connected" state of the modal: `true` after the wallet connects, `false` 500 ms later.
    *
    * @param value - The state.
@@ -571,6 +580,7 @@ export const ConnectorsSelections = memo(
         selectedAdapter,
         connectors,
         onClick,
+        onConnect,
         appChains,
         solanaRPCUrls,
         setContentType,
@@ -906,6 +916,7 @@ export const ConnectorsSelections = memo(
                   title={labels.installed}
                   selectedAdapter={selectedAdapter}
                   onClick={onClick}
+                  onConnect={onConnect}
                   solanaRPCUrls={solanaRPCUrls}
                   setIsConnected={setIsConnected}
                   setIsOpen={setIsOpen}
@@ -928,6 +939,7 @@ export const ConnectorsSelections = memo(
                       title={key}
                       selectedAdapter={selectedAdapter}
                       onClick={onClick}
+                      onConnect={onConnect}
                       solanaRPCUrls={solanaRPCUrls}
                       setIsConnected={setIsConnected}
                       setIsOpen={setIsOpen}
@@ -944,6 +956,7 @@ export const ConnectorsSelections = memo(
                   title={labels.popular}
                   selectedAdapter={selectedAdapter}
                   onClick={onClick}
+                  onConnect={onConnect}
                   solanaRPCUrls={solanaRPCUrls}
                   setIsConnected={setIsConnected}
                   setIsOpen={setIsOpen}
@@ -973,7 +986,7 @@ export const ConnectorsSelections = memo(
                   </CustomImpersonateTitle>
                   <ConnectCard
                     icon={<WalletIcon name={IMPERSONATED_CONNECTOR_ID} />}
-                    adapters={!selectedAdapter ? [OrbitAdapter.EVM] : undefined}
+                    adapters={!selectedAdapter ? impersonateData.connector.adapters : undefined}
                     onClick={handleImpersonateClickWrapper}
                     title={labels.impersonate}
                     subtitle={labels.readOnlyMode}

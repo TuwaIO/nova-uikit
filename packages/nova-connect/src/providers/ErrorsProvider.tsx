@@ -5,12 +5,29 @@
 
 import { ToastCloseButton, ToastCloseButtonProps } from '@tuwaio/nova-core';
 import type { TuwaErrorState } from '@tuwaio/orbit-core';
-import { ComponentPropsWithoutRef, ComponentType, useCallback, useEffect, useMemo, useRef } from 'react';
-import { Bounce, toast, ToastContainer, type ToastPosition, type ToastTransition } from 'react-toastify';
+import {
+  ComponentPropsWithoutRef,
+  ComponentType,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+} from 'react';
+import {
+  Bounce,
+  toast,
+  ToastContainer,
+  type ToastOptions,
+  type ToastPosition,
+  type ToastTransition,
+} from 'react-toastify';
 
 import { ToastError, ToastErrorCustomization } from '../components';
 import { useNovaConnectLabels } from '../hooks/useNovaConnectLabels';
 import { useSatelliteConnectStore } from '../satellite';
+import { isSignInInterrupted } from '../utils/isSignInInterrupted';
+import { isSignInNotConfirmed } from '../utils/isSignInNotConfirmed';
 import { isUserRejection } from '../utils/isUserRejection';
 
 // --- Types for Customization ---
@@ -238,6 +255,7 @@ export function ErrorsProvider({
   const switchNetworkError = useSatelliteConnectStore((store) => store.switchNetworkError);
   const activeConnection = useSatelliteConnectStore((store) => store.activeConnection);
   const connectionError = useSatelliteConnectStore((store) => store.connectionError);
+  const resetConnectionError = useSatelliteConnectStore((store) => store.resetConnectionError);
 
   // Extract custom components and handlers
   const { ToastError: CustomToastError = DefaultToastError, Container = DefaultContainer } =
@@ -258,6 +276,9 @@ export function ErrorsProvider({
   const displayedErrorsRef = useRef<Set<string>>(new Set());
   // The error object told last: a later render with inline `customization` brought a toast the user had closed back
   const toldErrorRef = useRef<unknown>(null);
+  // Track connection errors seen while connected and the prior connection state so disconnecting never resurfaces stale errors
+  const seenWhileConnectedErrorRef = useRef<unknown>(null);
+  const wasConnectedRef = useRef<boolean>(false);
   const currentToastIdRef = useRef<string | null>(null);
 
   // Error state derivation
@@ -284,7 +305,8 @@ export function ErrorsProvider({
   let defaultErrorTitle = labels.somethingWentWrong;
   switch (errorState.errorType) {
     case 'wallet':
-      defaultErrorTitle = labels.connectionError;
+      // The wallet connected, and the site did not confirm its sign-in
+      defaultErrorTitle = isSignInNotConfirmed(errorState.primaryError) ? labels.signInFailed : labels.connectionError;
       break;
     case 'switch':
       defaultErrorTitle = labels.errorWhenChainSwitching;
@@ -354,7 +376,16 @@ export function ErrorsProvider({
           isConnected: errorState.isConnected,
         });
 
-        const toastOptions = { ...defaultToastOptions, ...customToastOptions };
+        const customOnClose = customToastOptions?.onClose;
+        // Preserve internal displayedErrorsRef/currentToastIdRef cleanup even when custom toastOptions supplies onClose
+        const toastOptions: ToastOptions = {
+          ...defaultToastOptions,
+          ...customToastOptions,
+          onClose: (...args) => {
+            defaultToastOptions.onClose();
+            customOnClose?.(...args);
+          },
+        };
 
         // Use toast.error and capture the result properly
         toast.error(
@@ -398,6 +429,20 @@ export function ErrorsProvider({
 
   // Main effect to handle error display logic
   useEffect(() => {
+    const disconnected = wasConnectedRef.current && !isConnected;
+    wasConnectedRef.current = isConnected;
+
+    if (isConnected && connectionError) {
+      seenWhileConnectedErrorRef.current = connectionError;
+    } else if (!connectionError) {
+      seenWhileConnectedErrorRef.current = null;
+    }
+
+    // Clear stale connectionError on disconnect so a failure from while connected does not pop as a new toast
+    if (disconnected && connectionError) {
+      resetConnectionError?.();
+    }
+
     // Clear all errors when connected successfully
     if (isConnected && !hasAnyError) {
       dismissCurrentToast();
@@ -412,23 +457,46 @@ export function ErrorsProvider({
         return;
       }
 
+      // Suppress a stale connectionError that was already present while connected before disconnect
+      if (!isConnected && errorType === 'wallet' && seenWhileConnectedErrorRef.current === primaryError) {
+        return;
+      }
+
       if (toldErrorRef.current === primaryError) return;
       toldErrorRef.current = primaryError;
       // A request the person declined in the wallet is their own action, not an error: the connect window says it in
       // their words (`requestDeclined`), and a toast of the wallet's English message over it was noise
-      if (isUserRejection(primaryError)) return;
+      // So is a sign-out while the wallet was asked to sign. A failure of the site is told, whatever its server calls it
+      if (!isSignInNotConfirmed(primaryError) && (isUserRejection(primaryError) || isSignInInterrupted(primaryError)))
+        return;
       showErrorToast(errorTitle, primaryError, errorHash);
     }
-  }, [hasAnyError, isConnected, primaryError, errorType, errorTitle, errorHash, showErrorToast, dismissCurrentToast]);
+  }, [
+    hasAnyError,
+    isConnected,
+    connectionError,
+    primaryError,
+    errorType,
+    errorTitle,
+    errorHash,
+    showErrorToast,
+    dismissCurrentToast,
+    resetConnectionError,
+  ]);
+
+  // Read dismissCurrentToast via useEffectEvent so unmount cleanup runs only on unmount, not when an inline
+  // customization.handlers.dismissError changes identity on re-render
+  const cleanupOnUnmount = useEffectEvent(() => {
+    dismissCurrentToast();
+    displayedErrorsRef.current.clear();
+  });
 
   // Clean up on unmount
   useEffect(() => {
     return () => {
-      dismissCurrentToast();
-      // eslint-disable-next-line
-      displayedErrorsRef.current.clear();
+      cleanupOnUnmount();
     };
-  }, [dismissCurrentToast]);
+  }, []);
 
   // Generate container classes
   const containerClasses = customization?.classNames?.container

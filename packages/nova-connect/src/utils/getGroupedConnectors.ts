@@ -3,7 +3,7 @@ import { formatConnectorName, OrbitAdapter } from '@tuwaio/orbit-core';
 import { Connector } from '../satellite';
 
 /**
- * A wallet with its connectors on each network, returned by {@link getGroupedConnectors}.
+ * A wallet with its connectors on each network, as the connect modal lists them.
  */
 export interface GroupedConnector {
   /** Name of the first connector of the wallet */
@@ -21,6 +21,8 @@ export interface GroupedConnector {
 
 /**
  * Parameters of {@link getGroupedConnectors}.
+ *
+ * @internal
  */
 export interface GetGroupedConnectorsParams {
   /** Connectors by adapter, as `getConnectors()` of the Satellite store returns them */
@@ -82,10 +84,13 @@ function processConnector(connector: unknown, adapter: OrbitAdapter): ProcessedC
 
 /**
  * Groups connectors of all adapters by wallet: connectors whose names give the same `formatConnectorName` (from
- * `@tuwaio/orbit-core`) belong to one wallet. Connectors without a name are skipped.
+ * `@tuwaio/orbit-core`) belong to one wallet, whatever their `id` or `rdns`. An adapter finds the connector of a
+ * connection by that name too, so a second wallet of the same name would open the first one. Connectors without a name
+ * are skipped.
  *
  * @param params - See {@link GetGroupedConnectorsParams} (default: no connectors).
  * @returns The wallets sorted by name (case-insensitive).
+ * @internal
  */
 export function getGroupedConnectors(
   { connectors, excludeConnectors = ['injected'] }: GetGroupedConnectorsParams = { connectors: {} },
@@ -163,6 +168,7 @@ export function getGroupedConnectors(
  *
  * @param connectors - Connectors by adapter.
  * @returns `true` when one of the arrays is not empty.
+ * @internal
  */
 export function hasAvailableConnectors(connectors: Partial<Record<OrbitAdapter, Connector[]>>): boolean {
   return Object.values(connectors).some(

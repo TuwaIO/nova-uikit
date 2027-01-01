@@ -111,4 +111,20 @@ describe('TransactionsInfoModal', () => {
   it('shows only transactions of the connected wallet', () => {
     expect(details(renderModal({ selectedTxKey: otherWalletTx.txKey }))).toBeUndefined();
   });
+
+  it('does not attach a duplicate onClick on the DialogClose header button', () => {
+    const element = renderModal({});
+    const headerEl = header(element);
+    expect(headerEl).toBeDefined();
+    const renderedHeader = (headerEl!.type as (props: Record<string, unknown>) => ReactNode)(
+      headerEl!.props as Record<string, unknown>,
+    );
+    const closeBtn = findElement(
+      renderedHeader,
+      (el) =>
+        el.type === 'button' && (el.props as Record<string, unknown>)['aria-label'] === defaultLabels.actions.close,
+    );
+    expect(closeBtn).toBeDefined();
+    expect((closeBtn!.props as Record<string, unknown>).onClick).toBeUndefined();
+  });
 });

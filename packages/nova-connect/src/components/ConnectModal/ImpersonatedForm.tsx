@@ -3,7 +3,7 @@
  */
 
 import { cn, formatLabel } from '@tuwaio/nova-core/utils';
-import { isAddress, normalizeError, OrbitAdapter } from '@tuwaio/orbit-core';
+import { normalizeError, OrbitAdapter } from '@tuwaio/orbit-core';
 import React, {
   ComponentType,
   forwardRef,
@@ -17,6 +17,7 @@ import React, {
 
 import { useNovaConnectLabels } from '../../hooks/useNovaConnectLabels';
 import { useSatelliteConnectStore } from '../../satellite';
+import { isValidImpersonatedAddress } from '../../utils/impersonated';
 
 // --- Types ---
 
@@ -43,7 +44,7 @@ export interface ValidationConfig {
 /**
  * Props for a custom container.
  */
-export type ImpersonatedFormContainerProps = {
+export type ImpersonateFormContainerProps = {
   /** Classes from `classNames.container`, or the defaults with the `className` prop */
   className?: string;
   /** The label, the field, the resolution status and the error */
@@ -53,7 +54,7 @@ export type ImpersonatedFormContainerProps = {
 /**
  * Props for a custom label.
  */
-export type ImpersonatedFormLabelProps = {
+export type ImpersonateFormLabelProps = {
   /** Classes from `classNames.label` or the defaults */
   className?: string;
   /** The `enterWalletAddressOrAddressName` label */
@@ -65,7 +66,7 @@ export type ImpersonatedFormLabelProps = {
 /**
  * Props for a custom address field.
  */
-export type ImpersonatedFormInputProps = {
+export type ImpersonateFormInputProps = {
   /** Classes from `classNames.input` or the defaults */
   className?: string;
   /** `impersonated-address` */
@@ -105,7 +106,7 @@ export type ImpersonatedFormInputProps = {
 /**
  * Props for a custom error message.
  */
-export type ImpersonatedFormErrorMessageProps = {
+export type ImpersonateFormErrorMessageProps = {
   /** Classes from `classNames.errorMessage` or the defaults */
   className?: string;
   /** Message of `connectionError` of the Satellite store */
@@ -121,7 +122,7 @@ export type ImpersonatedFormErrorMessageProps = {
 /**
  * Props for a custom status of the name resolution (the default one shows `Resolving ENS name...` while resolving).
  */
-export type ImpersonatedFormResolvingStatusProps = {
+export type ImpersonateFormResolvingStatusProps = {
   /** Whether a name is being resolved */
   isResolving: boolean;
   /** `ENS` for `.eth` names, `SNS` for `.sol` names, otherwise empty */
@@ -133,12 +134,26 @@ export type ImpersonatedFormResolvingStatusProps = {
 /**
  * Props for a custom display of the resolved address (the default one shows `Resolved to: <address>`).
  */
-export type ImpersonatedFormResolvedAddressProps = {
+export type ImpersonateFormResolvedAddressProps = {
   /** The address of the name */
   resolvedAddress: string;
   /** Classes from `classNames.resolvedAddress`, added to the defaults */
   className?: string;
 };
+
+/**
+ * Props for a custom view-only notice shown on the Solana impersonation screen.
+ */
+export type ImpersonateFormReadOnlyNoticeProps = {
+  /** Classes from `classNames.readOnlyNotice` or the defaults */
+  className?: string;
+  /** The `solanaImpersonateReadOnlyNotice` label */
+  children: React.ReactNode;
+  /** `impersonate-readonly-notice` */
+  id?: string;
+  /** `note` */
+  role?: string;
+} & React.RefAttributes<HTMLParagraphElement>;
 
 /**
  * Customization options of {@link ImpersonateForm}.
@@ -147,17 +162,19 @@ export type ImpersonateFormCustomization = {
   /** Custom components */
   components?: {
     /** Custom container wrapper */
-    Container?: ComponentType<ImpersonatedFormContainerProps>;
+    Container?: ComponentType<ImpersonateFormContainerProps>;
     /** Custom label component */
-    Label?: ComponentType<ImpersonatedFormLabelProps>;
+    Label?: ComponentType<ImpersonateFormLabelProps>;
     /** Custom input component */
-    Input?: ComponentType<ImpersonatedFormInputProps>;
+    Input?: ComponentType<ImpersonateFormInputProps>;
     /** Custom error message component */
-    ErrorMessage?: ComponentType<ImpersonatedFormErrorMessageProps>;
+    ErrorMessage?: ComponentType<ImpersonateFormErrorMessageProps>;
     /** Custom resolving status component */
-    ResolvingStatus?: ComponentType<ImpersonatedFormResolvingStatusProps>;
+    ResolvingStatus?: ComponentType<ImpersonateFormResolvingStatusProps>;
     /** Custom resolved address display component */
-    ResolvedAddress?: ComponentType<ImpersonatedFormResolvedAddressProps>;
+    ResolvedAddress?: ComponentType<ImpersonateFormResolvedAddressProps>;
+    /** Custom view-only notice component shown for Solana impersonation */
+    ReadOnlyNotice?: ComponentType<ImpersonateFormReadOnlyNoticeProps>;
   };
   /** Custom class name generators */
   classNames?: {
@@ -200,6 +217,12 @@ export type ImpersonateFormCustomization = {
      * @returns The classes.
      */
     resolvedAddress?: () => string;
+    /**
+     * Returns the classes of the view-only notice, instead of the default ones.
+     *
+     * @returns The classes.
+     */
+    readOnlyNotice?: () => string;
   };
   /** Custom event handlers */
   handlers?: {
@@ -295,14 +318,14 @@ const defaultValidationConfig: ValidationConfig = {
 };
 
 // --- Default Sub-Components ---
-const DefaultContainer = forwardRef<HTMLDivElement, ImpersonatedFormContainerProps>(({ children, className }, ref) => (
+const DefaultContainer = forwardRef<HTMLDivElement, ImpersonateFormContainerProps>(({ children, className }, ref) => (
   <div ref={ref} className={className}>
     {children}
   </div>
 ));
 DefaultContainer.displayName = 'DefaultContainer';
 
-const DefaultLabel = forwardRef<HTMLLabelElement, ImpersonatedFormLabelProps>(
+const DefaultLabel = forwardRef<HTMLLabelElement, ImpersonateFormLabelProps>(
   ({ children, className, ...props }, ref) => (
     <label ref={ref} className={className} {...props}>
       {children}
@@ -311,13 +334,13 @@ const DefaultLabel = forwardRef<HTMLLabelElement, ImpersonatedFormLabelProps>(
 );
 DefaultLabel.displayName = 'DefaultLabel';
 
-const DefaultInput = forwardRef<HTMLInputElement, ImpersonatedFormInputProps>(
+const DefaultInput = forwardRef<HTMLInputElement, ImpersonateFormInputProps>(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   ({ className, hasError: _, ...props }, ref) => <input ref={ref} className={className} {...props} />,
 );
 DefaultInput.displayName = 'DefaultInput';
 
-const DefaultErrorMessage = forwardRef<HTMLParagraphElement, ImpersonatedFormErrorMessageProps>(
+const DefaultErrorMessage = forwardRef<HTMLParagraphElement, ImpersonateFormErrorMessageProps>(
   ({ children, className, ...props }, ref) => (
     <p ref={ref} className={className} {...props}>
       {children}
@@ -326,7 +349,7 @@ const DefaultErrorMessage = forwardRef<HTMLParagraphElement, ImpersonatedFormErr
 );
 DefaultErrorMessage.displayName = 'DefaultErrorMessage';
 
-const DefaultResolvingStatus: React.FC<ImpersonatedFormResolvingStatusProps> = ({
+const DefaultResolvingStatus: React.FC<ImpersonateFormResolvingStatusProps> = ({
   isResolving,
   domainType,
   className,
@@ -341,7 +364,7 @@ const DefaultResolvingStatus: React.FC<ImpersonatedFormResolvingStatusProps> = (
   );
 };
 
-const DefaultResolvedAddress: React.FC<ImpersonatedFormResolvedAddressProps> = ({ resolvedAddress, className }) => {
+const DefaultResolvedAddress: React.FC<ImpersonateFormResolvedAddressProps> = ({ resolvedAddress, className }) => {
   const labels = useNovaConnectLabels();
   return (
     <p className={cn('novacon:mt-1 novacon:text-sm novacon:text-green-600', className)}>
@@ -349,6 +372,15 @@ const DefaultResolvedAddress: React.FC<ImpersonatedFormResolvedAddressProps> = (
     </p>
   );
 };
+
+const DefaultReadOnlyNotice = forwardRef<HTMLParagraphElement, ImpersonateFormReadOnlyNoticeProps>(
+  ({ children, className, ...props }, ref) => (
+    <p ref={ref} className={className} {...props}>
+      {children}
+    </p>
+  ),
+);
+DefaultReadOnlyNotice.displayName = 'DefaultReadOnlyNotice';
 
 /**
  * Check if a value is an ENS name
@@ -412,7 +444,9 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
     const setConnectionError = useSatelliteConnectStore((store) => store.setConnectionError);
     const getAdapter = useSatelliteConnectStore((store) => store.getAdapter);
 
-    const adapter = getAdapter(selectedAdapter ?? OrbitAdapter.EVM);
+    const effectiveAdapter = selectedAdapter ?? OrbitAdapter.EVM;
+    const isSolana = effectiveAdapter === OrbitAdapter.SOLANA;
+    const adapter = getAdapter(effectiveAdapter);
 
     // Core state - separated concerns
     const [inputValue, setInputValue] = useState(''); // What user sees in input
@@ -433,6 +467,7 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
       ErrorMessage: CustomErrorMessage = DefaultErrorMessage,
       ResolvingStatus: CustomResolvingStatus = DefaultResolvingStatus,
       ResolvedAddress: CustomResolvedAddress = DefaultResolvedAddress,
+      ReadOnlyNotice: CustomReadOnlyNotice = DefaultReadOnlyNotice,
     } = customization?.components ?? {};
 
     const customHandlers = customization?.handlers;
@@ -470,16 +505,16 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
      * Resolve domain name to address
      */
     const resolveDomainName = useCallback(
-      async (domainName: string): Promise<string | null> => {
+      async (domainName: string, run: number): Promise<string | null> => {
         if (!supportsNameResolution || !adapter?.getAddress) {
           return null;
         }
 
         // Validate domain name format based on adapter
-        if (selectedAdapter === OrbitAdapter.EVM && !isENSName(domainName)) {
+        if (effectiveAdapter === OrbitAdapter.EVM && !isENSName(domainName)) {
           return null;
         }
-        if (selectedAdapter === OrbitAdapter.SOLANA && !isSNSName(domainName)) {
+        if (effectiveAdapter === OrbitAdapter.SOLANA && !isSNSName(domainName)) {
           return null;
         }
 
@@ -491,10 +526,13 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
           console.warn(`Failed to resolve ${domainName}:`, error);
           return null;
         } finally {
-          setIsResolving(false);
+          // Only clear isResolving if no newer validation run superseded this lookup.
+          if (run === validationRun.current) {
+            setIsResolving(false);
+          }
         }
       },
-      [supportsNameResolution, adapter, selectedAdapter],
+      [supportsNameResolution, adapter, effectiveAdapter],
     );
 
     /**
@@ -552,21 +590,21 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
           }
 
           // Validate domain format based on adapter
-          if (selectedAdapter === OrbitAdapter.EVM && !isENSName(value)) {
+          if (effectiveAdapter === OrbitAdapter.EVM && !isENSName(value)) {
             const error = labels.impersonateAddressNotCorrect;
             customHandlers?.onValidationComplete?.(value, error);
             return error;
           }
-          if (selectedAdapter === OrbitAdapter.SOLANA && !isSNSName(value)) {
+          if (effectiveAdapter === OrbitAdapter.SOLANA && !isSNSName(value)) {
             const error = labels.impersonateAddressNotCorrect;
             customHandlers?.onValidationComplete?.(value, error);
             return error;
           }
 
           // Try to resolve the domain name
-          const resolved = await resolveDomainName(value);
+          const resolved = await resolveDomainName(value, run);
           if (run !== validationRun.current) return null;
-          if (!resolved) {
+          if (!resolved || !isValidImpersonatedAddress(resolved, effectiveAdapter)) {
             const error = labels.impersonateAddressNotCorrect;
             customHandlers?.onValidationComplete?.(value, error);
             return error;
@@ -580,8 +618,8 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
           return null;
         }
 
-        // Regular address validation
-        if (!isAddress(value)) {
+        // Strict per-adapter address validation (never accepts EVM for Solana or Solana for EVM)
+        if (!isValidImpersonatedAddress(value, effectiveAdapter)) {
           const error = labels.impersonateAddressNotCorrect;
           customHandlers?.onValidationComplete?.(value, error);
           return error;
@@ -600,7 +638,7 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
         labels.impersonateAddressNotCorrect,
         labels.impersonateAddressConnected,
         supportsNameResolution,
-        selectedAdapter,
+        effectiveAdapter,
         resolveDomainName,
         activeConnection?.isConnected,
         updateParentAddress,
@@ -654,10 +692,17 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
         // What was resolved belongs to the old text: Connect impersonated it while the new name was being looked up
         setResolvedAddress(null);
         setImpersonatedAddress('');
+        setIsResolving(false);
 
-        // Clear error immediately if user is typing valid input
+        // Clear error immediately if user is typing valid input for the selected adapter
         if (newValue.trim() && connectionError) {
-          if (isAddress(newValue) || isDomainName(newValue)) {
+          const isValidDomainForAdapter =
+            effectiveAdapter === OrbitAdapter.EVM
+              ? isENSName(newValue)
+              : effectiveAdapter === OrbitAdapter.SOLANA
+                ? isSNSName(newValue)
+                : false;
+          if (isValidImpersonatedAddress(newValue, effectiveAdapter) || isValidDomainForAdapter) {
             resetConnectionError();
           }
         }
@@ -670,6 +715,7 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
       },
       [
         connectionError,
+        effectiveAdapter,
         resetConnectionError,
         triggerValidation,
         customHandlers,
@@ -691,15 +737,19 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
 
           setInputValue(pastedValue);
           setHasInteracted(true);
+          // Clear stale resolved/impersonated state immediately so Connect cannot use the old address while validating.
+          setResolvedAddress(null);
+          setImpersonatedAddress('');
+          setIsResolving(false);
 
           // Trigger immediate validation for pasted content
           triggerValidation(pastedValue, true);
 
           // Call custom handler
-          customHandlers?.onInputPaste?.(pastedValue, resolvedAddress);
+          customHandlers?.onInputPaste?.(pastedValue, null);
         }
       },
-      [triggerValidation, customHandlers, resolvedAddress],
+      [triggerValidation, customHandlers, setImpersonatedAddress],
     );
 
     /**
@@ -780,21 +830,27 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
     const errorMessageClasses =
       customization?.classNames?.errorMessage?.() ?? 'novacon:mt-2 novacon:text-sm novacon:text-red-500';
 
+    const readOnlyNoticeClasses =
+      customization?.classNames?.readOnlyNotice?.() ??
+      'novacon:mt-2 novacon:p-3 novacon:text-sm novacon:rounded-[var(--tuwa-rounded-corners)] novacon:border novacon:border-[var(--tuwa-border-primary)] novacon:bg-[var(--tuwa-info-bg)] novacon:text-[var(--tuwa-info-text)]';
+
     const placeholder = (() => {
       if (customConfig?.input?.placeholder) {
         return customConfig.input.placeholder;
       }
 
+      const basePlaceholder = isSolana ? labels.solanaAddressPlaceholder : labels.walletAddressPlaceholder;
+
       if (supportsNameResolution) {
-        if (selectedAdapter === OrbitAdapter.EVM) {
-          return formatLabel(labels.walletAddressOrEnsPlaceholder, { address: labels.walletAddressPlaceholder });
+        if (effectiveAdapter === OrbitAdapter.EVM) {
+          return formatLabel(labels.walletAddressOrEnsPlaceholder, { address: basePlaceholder });
         }
-        if (selectedAdapter === OrbitAdapter.SOLANA) {
-          return formatLabel(labels.walletAddressOrSnsPlaceholder, { address: labels.walletAddressPlaceholder });
+        if (effectiveAdapter === OrbitAdapter.SOLANA) {
+          return formatLabel(labels.walletAddressOrSnsPlaceholder, { address: basePlaceholder });
         }
       }
 
-      return labels.walletAddressPlaceholder;
+      return basePlaceholder;
     })();
 
     // The handlers are read through Effect Events, so a new `handlers` object on every render does not re-run the effect
@@ -812,8 +868,11 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
     // Input configuration
     const inputId = 'impersonated-address';
     const errorId = 'address-error';
+    const noticeId = 'impersonate-readonly-notice';
     const autoComplete = customConfig?.input?.autoComplete ?? 'off';
     const spellCheck = customConfig?.input?.spellCheck ?? false;
+    const describedBy =
+      [isSolana ? noticeId : undefined, connectionError ? errorId : undefined].filter(Boolean).join(' ') || undefined;
 
     // Get domain type for resolving status
     const domainType = isDomainName(inputValue) ? (isENSName(inputValue) ? 'ENS' : 'SNS') : '';
@@ -835,12 +894,19 @@ export const ImpersonateForm = forwardRef<HTMLDivElement, ImpersonateFormProps>(
           onBlur={handleBlur}
           onPaste={handlePaste}
           placeholder={placeholder}
-          aria-describedby={connectionError ? errorId : undefined}
+          aria-describedby={describedBy}
           aria-invalid={connectionError ? 'true' : 'false'}
           autoComplete={autoComplete}
           spellCheck={spellCheck}
           hasError={!!connectionError}
         />
+
+        {/* Solana view-only notice */}
+        {isSolana && (
+          <CustomReadOnlyNotice className={readOnlyNoticeClasses} id={noticeId} role="note">
+            {labels.solanaImpersonateReadOnlyNotice}
+          </CustomReadOnlyNotice>
+        )}
 
         {/* Resolution status */}
         <CustomResolvingStatus

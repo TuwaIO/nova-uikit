@@ -26,6 +26,7 @@ interface BasicChain {
  * @param params.appChains - Available EVM chains
  * @param params.solanaRPCUrls - Available Solana networks
  * @returns Chain ID (number for EVM/Starknet, string for Solana)
+ * @internal
  */
 export function getConnectChainId({
   selectedAdapter,
@@ -89,6 +90,7 @@ export function getConnectChainId({
  * @param params.selectedAdapter - The network.
  * @returns The IDs of `appChains` (EVM) or the cluster monikers of `solanaRPCUrls` (Solana); the default chain of the
  * network (Ethereum Mainnet, Solana Mainnet) when the list is empty.
+ * @internal
  */
 export function getAvailableChainIds({
   selectedAdapter,

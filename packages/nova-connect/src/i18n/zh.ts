@@ -27,6 +27,8 @@ export const chineseLabels: NovaConnectLabels = {
   cannotConnectWallet: '无法连接到钱包。请重试或尝试其他连接方式。',
   requestDeclined: '请求已拒绝',
   requestDeclinedInWallet: '您已在钱包中拒绝了该请求。准备好后请重试。',
+  signInFailed: '登录失败',
+  signInNotConfirmed: '网站未确认此次登录。请重新加载页面后重试。',
   restoringWallet: '正在恢复钱包…',
 
   // Transaction states - Status indicators for blockchain transactions
@@ -73,6 +75,8 @@ export const chineseLabels: NovaConnectLabels = {
   // Impersonation form - Labels for wallet address impersonation feature
   enterWalletAddressOrAddressName: '输入钱包地址或域名进行模拟',
   walletAddressPlaceholder: '0x...',
+  solanaAddressPlaceholder: 'Solana 地址',
+  solanaImpersonateReadOnlyNotice: '只读模式：可查看余额、历史记录和交易追踪。签名、发送交易及钱包登录已禁用。',
 
   // Error messages - User-facing error notifications
   noConnectorsFound: '未找到可用连接器',
@@ -87,7 +91,7 @@ export const chineseLabels: NovaConnectLabels = {
   startExploringWeb3: '开启 Web3 探索之旅',
   walletKeyToDigitalWorld: '钱包是通往数字世界与探索去中心化 Web3 的安全密钥。',
   iDontHaveWallet: '我还没有钱包',
-  choseWallet: '选择一个钱包',
+  chooseWallet: '选择一个钱包',
 
   // About wallets slides - Educational carousel content
   keyToNewInternet: '通往新一代互联网的钥匙',
@@ -142,7 +146,6 @@ export const chineseLabels: NovaConnectLabels = {
   legalTerms: '服务条款',
   legalPrivacy: '隐私政策',
   legalPrivacyIntro: '查看我们的',
-  legalAnd: '和',
 
   // Screen reader announcements and instructions - Dynamic accessible content
   carousel: '轮播组件',

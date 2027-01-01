@@ -25,6 +25,7 @@ describe('isImpersonatedConnector', () => {
       'Impersonated Connector',
     );
     expect(isImpersonatedConnector('evm:impersonatedwallet')).toBe(true);
+    expect(isImpersonatedConnector('solana:impersonatedwallet')).toBe(true);
     expect(isImpersonatedConnector('evm:metamask')).toBe(false);
     expect(isImpersonatedConnector('impersonatedwallet')).toBe(false);
   });

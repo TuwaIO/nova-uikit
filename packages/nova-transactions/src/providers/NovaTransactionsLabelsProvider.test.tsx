@@ -26,7 +26,7 @@ describe('NovaTransactionsLabelsProvider & useLabels', () => {
       ...defaultLabels,
       trackingModal: {
         ...defaultLabels.trackingModal,
-        title: 'Custom Transaction Modal',
+        retry: 'Once more',
       },
     };
 
@@ -36,7 +36,7 @@ describe('NovaTransactionsLabelsProvider & useLabels', () => {
     }) as ReactElement<{ value: typeof customLabels; children: unknown }>;
 
     expect(el).toBeDefined();
-    expect(el.props.value.trackingModal.title).toBe('Custom Transaction Modal');
+    expect(el.props.value.trackingModal.retry).toBe('Once more');
     expect(el.props.children).toBe('Content');
   });
 

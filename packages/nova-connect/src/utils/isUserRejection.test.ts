@@ -4,9 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { isUserRejection } from './isUserRejection';
 
-// The owner's pass of the Quasar stand: a sign-in message declined in MetaMask showed "Connection error · Cannot
-// connect to the wallet" in the connect window, and over it a toast with viem's English message. Declining is an
-// action of the person, told in their words, not an error
+// A sign-in message declined in MetaMask showed "Connection error · Cannot connect to the wallet" in the connect window,
+// and over it a toast with viem's English message. Declining is an action of the person, told in their words, not an error
 describe('isUserRejection', () => {
   it('knows a request declined in the wallet, whatever carries it', () => {
     // viem, as wagmi throws it
@@ -41,5 +40,41 @@ describe('isUserRejection', () => {
     expect(isUserRejection(normalizeError({ code: -32603, message: 'Internal JSON-RPC error.' }))).toBe(false);
     expect(isUserRejection(undefined)).toBe(false);
     expect(isUserRejection(null)).toBe(false);
+    // Nodes and bundlers reject too, in words close to those of wallets
+    expect(isUserRejection(normalizeError({ code: -32003, message: 'Transaction rejected' }))).toBe(false);
+    expect(isUserRejection(normalizeError({ code: -32500, message: 'request rejected: the account is gone' }))).toBe(
+      false,
+    );
+  });
+
+  it('recognizes WalletConnect v2, Safe, Ledger, string codes, shortMessage, and nested cause chains', () => {
+    expect(isUserRejection(normalizeError({ code: 5000, message: 'WC error' }))).toBe(true);
+    expect(isUserRejection(normalizeError(new Error('User disapproved requested chains')))).toBe(true);
+    expect(isUserRejection(normalizeError(new Error('Request was rejected')))).toBe(true);
+    expect(isUserRejection(normalizeError(new Error('Transaction was rejected')))).toBe(true);
+    expect(isUserRejection(normalizeError({ code: 27013, message: 'Ledger error' }))).toBe(true);
+    expect(isUserRejection(normalizeError(new Error('Condition of use not satisfied (denied by the user)')))).toBe(
+      true,
+    );
+    expect(isUserRejection(normalizeError(new Error('Transaction rejected by user')))).toBe(true);
+    expect(isUserRejection(normalizeError({ code: '4001', message: 'rejected' }))).toBe(true);
+    expect(
+      isUserRejection(
+        normalizeError(
+          new Error('Outer', {
+            cause: new Error('SwitchChainError', {
+              cause: new UserRejectedRequestError(new Error('denied')),
+            }),
+          }),
+        ),
+      ),
+    ).toBe(true);
+    expect(isUserRejection({ code: 4001 })).toBe(true);
+    expect(isUserRejection({ message: 'generic', shortMessage: 'User rejected the request.' })).toBe(true);
+
+    // Cyclic cause chain must not hang
+    const cyclic: Record<string, unknown> = { message: 'Network error' };
+    cyclic.cause = cyclic;
+    expect(isUserRejection(cyclic)).toBe(false);
   });
 });

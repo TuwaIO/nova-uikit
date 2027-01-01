@@ -82,4 +82,26 @@ describe('WalletAvatar', () => {
     const later = hooks.setters.flatMap((set, i) => set.mock.calls.slice(loadedAt[i]).map(([value]) => value));
     expect(later).not.toContain(true);
   });
+
+  it('sets referrerPolicy="no-referrer" on the default avatar image', () => {
+    const avatarImageEl = renderImage('https://api.dicebear.com/7.x/identicon/svg?seed=x') as unknown as {
+      type: (props: Record<string, unknown>) => { type: string; props: Record<string, unknown> };
+      props: Record<string, unknown>;
+    };
+    const img = avatarImageEl.type(avatarImageEl.props);
+    expect(img.type).toBe('img');
+    expect(img.props.referrerPolicy).toBe('no-referrer');
+  });
+
+  it.each([
+    '//evil.example/avatar.png',
+    '/\\evil.example/avatar.png',
+    'data:text/html,<script>1</script>',
+    'javascript:alert(1)',
+  ])('ignores unsafe ensAvatar URL %s and falls back to blockie', (unsafeAvatar) => {
+    const avatarImageEl = renderImage(unsafeAvatar) as unknown as {
+      props: { src: string };
+    };
+    expect(avatarImageEl.props.src).toBe(`blockie:${solanaAddress}`);
+  });
 });

@@ -2,9 +2,9 @@
  * @file This file contains the `ToastError` component, a customizable error toast with full styling control.
  */
 
-import { cn, CopyIcon, MorphText, useCopyToClipboard } from '@tuwaio/nova-core';
+import { cn, CopyIcon, MorphText, safeJsonStringify, useCopyToClipboard } from '@tuwaio/nova-core';
 import type { TuwaErrorState } from '@tuwaio/orbit-core';
-import { ComponentPropsWithoutRef, ComponentType, forwardRef, ReactNode, useCallback, useMemo, useState } from 'react';
+import { ComponentPropsWithoutRef, ComponentType, forwardRef, ReactNode, useCallback, useId, useMemo } from 'react';
 
 import { useNovaConnectLabels } from '../hooks/useNovaConnectLabels';
 
@@ -193,7 +193,6 @@ const DefaultDescription = ({ rawError, descriptionId, className }: ToastErrorDe
         'novacon:mt-1 novacon:text-xs novacon:break-words novacon:text-[var(--tuwa-error-text)] novacon:opacity-80',
         className,
       )}
-      role="text"
     >
       {displayMessage}
     </p>
@@ -226,9 +225,6 @@ const defaultKeyDownHandler = (
   originalHandler(event);
 };
 
-// Counter for unique IDs (outside component to avoid re-initialization)
-let idCounter = 0;
-
 /**
  * The content of an error toast: the title, the error message and a button that copies the error (the string, or the
  * `raw` value of a `TuwaErrorState` as JSON) to the clipboard. The container is an `alert` with
@@ -242,11 +238,8 @@ export const ToastError = forwardRef<HTMLDivElement, ToastErrorProps>(
     const labels = useNovaConnectLabels();
     const { isCopied, copy } = useCopyToClipboard();
 
-    // Generate unique IDs only once per component instance
-    const [uniqueId] = useState(() => {
-      idCounter += 1;
-      return `${idCounter}-${Date.now()}`;
-    });
+    // Use React useId() so server-rendered and hydrated ARIA IDs match deterministically.
+    const uniqueId = useId();
 
     const titleId = `error-title-${uniqueId}`;
     const descriptionId = `error-description-${uniqueId}`;
@@ -264,10 +257,10 @@ export const ToastError = forwardRef<HTMLDivElement, ToastErrorProps>(
       onKeyDown: customOnKeyDownHandler = defaultKeyDownHandler,
     } = customization?.handlers ?? {};
 
-    // Serialize error for clipboard
+    // Serialize error for clipboard; safeJsonStringify tolerates undefined, BigInt, and circular refs
     const errorToCopy = useMemo(() => {
       if (typeof rawError === 'string') return rawError;
-      return JSON.stringify(rawError.raw, null, 2);
+      return safeJsonStringify(rawError.raw, 2);
     }, [rawError]);
 
     // Handle copy with error handling and callback
@@ -277,8 +270,9 @@ export const ToastError = forwardRef<HTMLDivElement, ToastErrorProps>(
         e.preventDefault();
 
         try {
-          await copy(errorToCopy);
-          onCopyComplete?.(true);
+          // useCopyToClipboard resolves `{ copied: false, error }` instead of throwing on clipboard failure.
+          const result = await copy(errorToCopy);
+          onCopyComplete?.(result.copied);
         } catch (error) {
           console.error('Failed to copy error:', error);
           onCopyComplete?.(false);

@@ -32,7 +32,8 @@ vi.mock('../satellite', () => ({
     selector({ activeConnection, isAutoConnectFinished, disconnect }),
 }));
 
-vi.mock('@tuwaio/siwx-react', () => ({
+vi.mock('@tuwaio/siwx-react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tuwaio/siwx-react')>()),
   useSiwx: () => ({ signIn }),
   useSiwxSessionStore: Object.assign(
     (selector: (state: Record<string, unknown>) => unknown) => selector({ session, status, reset }),
@@ -55,6 +56,8 @@ const flush = () => new Promise((resolve) => setTimeout(resolve));
 describe('NovaSiwxWatcher', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // One tab, and no locks of the browser to ask about others: `NovaSiwxWatcher.otherTabs.test.ts` has those
+    vi.stubGlobal('navigator', {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     activeConnection = wallet();
     isAutoConnectFinished = undefined;
@@ -64,6 +67,7 @@ describe('NovaSiwxWatcher', () => {
   afterEach(() => {
     unmount();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('asks a connected wallet that has no session', () => {

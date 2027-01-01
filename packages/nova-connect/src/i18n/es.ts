@@ -27,6 +27,8 @@ export const spanishLabels: NovaConnectLabels = {
   cannotConnectWallet: 'No se puede conectar la billetera. Vuelve a intentarlo o usa otro conector.',
   requestDeclined: 'Solicitud rechazada',
   requestDeclinedInWallet: 'Rechazaste la solicitud en tu billetera. Vuelve a intentarlo cuando quieras.',
+  signInFailed: 'No se pudo iniciar sesión',
+  signInNotConfirmed: 'El sitio no confirmó el inicio de sesión. Recarga la página y vuelve a intentarlo.',
   restoringWallet: 'Restaurando tu billetera…',
 
   // Transaction states - Status indicators for blockchain transactions
@@ -74,6 +76,9 @@ export const spanishLabels: NovaConnectLabels = {
   // Impersonation form - Labels for wallet address impersonation feature
   enterWalletAddressOrAddressName: 'Introduce la dirección o el nombre de la billetera que quieres suplantar',
   walletAddressPlaceholder: '0x...',
+  solanaAddressPlaceholder: 'Dirección de Solana',
+  solanaImpersonateReadOnlyNotice:
+    'Modo de solo lectura: los saldos, el historial y el seguimiento de transacciones funcionan. Firmar, enviar transacciones e iniciar sesión con la billetera están desactivados.',
 
   // Error messages - User-facing error notifications and descriptions
   noConnectorsFound: 'No se encontraron conectores',
@@ -90,7 +95,7 @@ export const spanishLabels: NovaConnectLabels = {
   walletKeyToDigitalWorld:
     'Tu billetera es la llave del mundo digital y de la tecnología que te permite explorar web3.',
   iDontHaveWallet: 'No tengo billetera',
-  choseWallet: 'Elige una billetera',
+  chooseWallet: 'Elige una billetera',
 
   // About Wallets slides - Educational carousel content explaining wallet benefits
   keyToNewInternet: 'La llave de un nuevo internet',
@@ -150,7 +155,6 @@ export const spanishLabels: NovaConnectLabels = {
   legalTerms: 'Términos del servicio',
   legalPrivacy: 'Política de privacidad',
   legalPrivacyIntro: 'Consulta nuestra',
-  legalAnd: 'y',
 
   // Screen reader texts and states (placeholders in braces are replaced by the components)
   carousel: 'carrusel',

@@ -27,6 +27,8 @@ export const defaultLabels: NovaConnectLabels = {
   cannotConnectWallet: 'Cannot connect to the wallet. Please try again or use another connector.',
   requestDeclined: 'Request declined',
   requestDeclinedInWallet: 'You declined the request in your wallet. Try again when you are ready.',
+  signInFailed: 'Sign-in failed',
+  signInNotConfirmed: 'The site did not confirm the sign-in. Reload the page and try again.',
   restoringWallet: 'Restoring your wallet…',
 
   // Transaction states - Status indicators for blockchain transactions
@@ -74,6 +76,9 @@ export const defaultLabels: NovaConnectLabels = {
   // Impersonation form - Labels for wallet address impersonation feature
   enterWalletAddressOrAddressName: 'Enter wallet address or address name to impersonate',
   walletAddressPlaceholder: '0x...',
+  solanaAddressPlaceholder: 'Solana address',
+  solanaImpersonateReadOnlyNotice:
+    'Read-only mode: balances, history, and transaction tracking work. Signing, sending transactions, and wallet sign-in are disabled.',
 
   // Error messages - User-facing error notifications and descriptions
   noConnectorsFound: 'No Connectors Found',
@@ -83,14 +88,14 @@ export const defaultLabels: NovaConnectLabels = {
   pulsarAdapterRequired: 'Pulsar Adapter Required',
   pulsarAdapterDescription:
     'Additional configuration is needed for viewing transactions in app. Please contact your admin.',
-  selectAvailableNetwork: 'Select one of available network',
+  selectAvailableNetwork: 'Select one of the available networks',
 
   // Get Wallet section - Onboarding content for new users without wallets
   startExploringWeb3: 'Start Exploring Web3',
   walletKeyToDigitalWorld:
     'Your wallet is the key to the digital world and the technology that makes exploring web3 possible.',
   iDontHaveWallet: "I don't have a wallet",
-  choseWallet: 'Choose a wallet',
+  chooseWallet: 'Choose a wallet',
 
   // About Wallets slides - Educational carousel content explaining wallet benefits
   keyToNewInternet: 'The Key to a New Internet',
@@ -150,7 +155,6 @@ export const defaultLabels: NovaConnectLabels = {
   legalTerms: 'Terms of Service',
   legalPrivacy: 'Privacy Policy',
   legalPrivacyIntro: 'See our',
-  legalAnd: 'and',
 
   // Screen reader texts and states (placeholders in braces are replaced by the components)
   carousel: 'carousel',

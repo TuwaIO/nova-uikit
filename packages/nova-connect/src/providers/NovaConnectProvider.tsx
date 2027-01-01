@@ -5,7 +5,7 @@
 import { NovaIconsProvider, NovaSoundsProvider } from '@tuwaio/nova-core';
 import { deepMerge } from '@tuwaio/nova-core/utils';
 import { OrbitAdapter, TuwaErrorState } from '@tuwaio/orbit-core';
-import { BaseConnector } from '@tuwaio/satellite-core';
+import type { BaseConnector } from '@tuwaio/satellite-core';
 import { ComponentType, ReactNode, useCallback, useMemo, useState } from 'react';
 
 import { ConnectedModal, ConnectedModalCustomization } from '../components/ConnectedModal/ConnectedModal';
@@ -49,7 +49,7 @@ export type NovaConnectProviderErrorsProviderProps = {
  * Context data passed to custom provider components
  */
 export type NovaConnectProviderCustomizationContext = {
-  /** Current wallet connection state */
+  /** Whether a wallet is connected */
   isConnected: boolean;
   /** Active wallet instance */
   activeConnection: BaseConnector | undefined;
@@ -324,7 +324,7 @@ export function NovaConnectProvider({
   const [selectedAdapter, setSelectedAdapter] = useState<OrbitAdapter | undefined>(undefined);
   const [activeConnector, setActiveConnector] = useState<string | undefined>(undefined);
   const [impersonatedAddress, setImpersonatedAddress] = useState('');
-  const [isConnected, setIsConnected] = useState(false);
+  const [justConnected, setIsConnected] = useState(false);
   const [isWaitingForSignature, setIsWaitingForSignature] = useState(false);
   const [connectedModalContentType, setConnectedModalContentType] = useState<ConnectedContentType>('main');
 
@@ -359,7 +359,7 @@ export function NovaConnectProvider({
       setActiveConnector,
       impersonatedAddress,
       setImpersonatedAddress,
-      isConnected,
+      justConnected,
       setIsConnected,
       isWaitingForSignature,
       setIsWaitingForSignature,
@@ -394,7 +394,7 @@ export function NovaConnectProvider({
       setActiveConnector,
       impersonatedAddress,
       setImpersonatedAddress,
-      isConnected,
+      justConnected,
       setIsConnected,
       isWaitingForSignature,
       setIsWaitingForSignature,
@@ -405,7 +405,7 @@ export function NovaConnectProvider({
   // Create provider context for custom handlers
   const providerContext = useMemo(
     (): NovaConnectProviderCustomizationContext => ({
-      isConnected,
+      isConnected: Boolean(activeConnection?.isConnected),
       activeConnection,
       connectionError,
       modalStates: {
@@ -423,7 +423,6 @@ export function NovaConnectProvider({
       },
     }),
     [
-      isConnected,
       activeConnection,
       connectionError,
       isConnectModalOpen,

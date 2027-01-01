@@ -13,7 +13,7 @@
 
 ## 🏛️ Ecosystem Layer Architecture
 
-TUWA is built in stages. Nova UI Kit is **Stage 4 (User Interface)**, above [Orbit Utils](https://orbit.docs.tuwa.io/) and [SIWX](https://siwx.docs.tuwa.io/) (Stage 1), [Satellite Connect](https://satellite.docs.tuwa.io/) and [Pulsar](https://pulsar.docs.tuwa.io/) (Stage 2) and [Quasar](https://docs.tuwa.io/quasar) (Stage 3). The [TUWA SDK](https://sdk.docs.tuwa.io/) (Stage 5) re-exports it.
+TUWA is built in stages. Nova UI Kit is **Stage 4 (User Interface)**, above [Orbit Utils](https://orbit.docs.tuwa.io/) and [SIWX](https://siwx.docs.tuwa.io/) (Stage 1), [Satellite Connect](https://satellite.docs.tuwa.io/) and [Pulsar](https://pulsar.docs.tuwa.io/) (Stage 2) and [TUWA Quasar](https://docs.tuwa.io/quasar) (Stage 3). The [TUWA SDK](https://sdk.docs.tuwa.io/) (Stage 5) re-exports it.
 
 Inside the monorepo, packages are split into two layers:
 

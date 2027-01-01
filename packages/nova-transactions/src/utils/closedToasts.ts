@@ -1,5 +1,5 @@
 /** Where the toasts a person closed are kept in `localStorage`. */
-const STORAGE_KEY = 'nova-transactions:closedToasts';
+export const CLOSED_TOASTS_STORAGE_KEY = 'nova-transactions:closedToasts';
 /** How many are kept: nothing else ever clears them. */
 const MOST_KEPT = 50;
 
@@ -10,7 +10,7 @@ const MOST_KEPT = 50;
  */
 export function closedToasts(): ReadonlySet<string> {
   try {
-    const kept: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+    const kept: unknown = JSON.parse(localStorage.getItem(CLOSED_TOASTS_STORAGE_KEY) ?? '[]');
     return new Set(Array.isArray(kept) ? kept.filter((key): key is string => typeof key === 'string') : []);
   } catch {
     return new Set();
@@ -26,7 +26,7 @@ export function closedToasts(): ReadonlySet<string> {
 export function rememberClosedToast(txKey: string): void {
   try {
     const keys = [...closedToasts()].filter((key) => key !== txKey);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...keys, txKey].slice(-MOST_KEPT)));
+    localStorage.setItem(CLOSED_TOASTS_STORAGE_KEY, JSON.stringify([...keys, txKey].slice(-MOST_KEPT)));
   } catch {
     // The storage is closed: the toast only comes back at the next page load
   }

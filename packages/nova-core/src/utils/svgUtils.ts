@@ -4,6 +4,7 @@
  *
  * @param value - Color value, potentially a CSS variable like `var(--my-color)`
  * @returns Resolved color value (e.g., `#ff0000`) or original if not a variable
+ * @internal
  */
 export function resolveCssVariable(value: string): string {
   if (!value.startsWith('var(')) return value;
@@ -77,6 +78,7 @@ export function recolorTestnetPaths(paths: readonly SvgPathLike[], fillColor: st
  * @param svgString - The original SVG markup
  * @param fillColor - The color of the background (supports CSS variables)
  * @returns Modified SVG string, or the original string (with a console warning) when it cannot be parsed
+ * @internal
  */
 export function applyFirstPathFill(svgString: string, fillColor: string): string {
   const resolvedColor = resolveCssVariable(fillColor);
@@ -107,6 +109,7 @@ export function applyFirstPathFill(svgString: string, fillColor: string): string
  * @param svgString - The SVG markup
  * @param firstPathFill - Optional testnet color of the background, applied with {@link applyFirstPathFill} (browser only)
  * @returns Base64-encoded data URL (`data:image/svg+xml;base64,…`)
+ * @internal
  */
 export function svgToBase64(svgString: string, firstPathFill?: string): string {
   let processedSvg = svgString;
@@ -135,5 +138,6 @@ export function svgToBase64(svgString: string, firstPathFill?: string): string {
  * formatIconNameForGithub('Wallet Connect'); // → 'wallet-connect.svg'
  * formatIconNameForGithub('MetaMask'); // → 'metamask.svg'
  * ```
+ * @internal
  */
 export const formatIconNameForGithub = (name: string): string => `${name.replace(/\s+/g, '-').toLowerCase()}.svg`;

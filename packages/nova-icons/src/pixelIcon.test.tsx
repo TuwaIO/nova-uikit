@@ -75,6 +75,16 @@ describe('a pixel icon', () => {
     const title = childrenOf(svg).find((child) => child.type === 'title');
     expect(title?.props).toMatchObject({ id: 'close-title', children: 'Close' });
   });
+
+  it('omits aria-labelledby and title id when title is set without titleId', () => {
+    const svg = Icon({ title: 'Close' }) as unknown as Node;
+    expect(svg.props.role).toBe('img');
+    expect('aria-labelledby' in svg.props).toBe(false);
+    expect(svg.props['aria-hidden']).toBeUndefined();
+    const title = childrenOf(svg).find((child) => child.type === 'title');
+    expect(title?.props.children).toBe('Close');
+    expect('id' in (title?.props ?? {})).toBe(false);
+  });
 });
 
 // Both motions, once each and in plain CSS. The component only marks what moves; `motion.css`

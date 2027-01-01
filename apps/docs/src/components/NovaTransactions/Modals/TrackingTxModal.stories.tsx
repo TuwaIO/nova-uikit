@@ -12,6 +12,7 @@ import {
 import dayjs from 'dayjs';
 import { useEffect, useState } from 'react';
 import { action } from 'storybook/actions';
+import { expect, screen, waitFor } from 'storybook/test';
 import { Address, Hex } from 'viem';
 import { mainnet } from 'viem/chains';
 
@@ -311,8 +312,12 @@ export const SpeedUpOrCancel: Story = {
   ),
 };
 
+/** Longer than the steps of a story take. */
+const RESULT_TIMEOUT_MS = 10_000;
+
 /**
- * A transaction reverted by the network: the error block and Retry, which starts the operation over.
+ * A transaction reverted by the network: nothing went through, so Retry starts the operation over. The tracker has no words of
+ * its own for a revert: the reason is in the block explorer.
  */
 export const Failed: Story = {
   render: (args) => (
@@ -330,7 +335,7 @@ export const Failed: Story = {
             pending: false,
             status: TransactionStatus.Failed,
             isError: true,
-            error: { message: 'execution reverted: ERC20: transfer amount exceeds balance', raw: {} },
+            finishedTimestamp: dayjs().unix(),
           }),
         );
       }}
@@ -342,6 +347,45 @@ export const Failed: Story = {
       })}
     />
   ),
+  play: async () => {
+    await expect(await screen.findByRole('button', { name: 'Retry' }, { timeout: RESULT_TIMEOUT_MS })).toBeVisible();
+  },
+};
+
+/**
+ * The tracker gave up without an answer from the chain (`mightHaveLanded`): the transaction may have gone through all the same.
+ * There is no Retry, which could do the swap twice; the person looks the transaction up in the block explorer.
+ */
+export const FailedMayHaveLanded: Story = {
+  name: 'Failed: may have gone through',
+  render: (args) => (
+    <ModalFlow<EvmTransaction>
+      args={args}
+      initial={createInitialTx}
+      walletAddress={MOCK_DATA.address}
+      script={async ({ startedAt, pause, show, follow }) => {
+        await pause(1500);
+        show(createMockTx(startedAt));
+        follow(MOCK_DATA.txKey);
+        await pause(2500);
+        show(
+          createMockTx(startedAt, {
+            pending: false,
+            status: TransactionStatus.Failed,
+            isError: true,
+            mightHaveLanded: true,
+            error: { message: `Transaction with hash "${MOCK_DATA.txKey}" could not be found.`, raw: {} },
+            finishedTimestamp: dayjs().unix(),
+          }),
+        );
+      }}
+      adapterMethods={() => ({ retryTxAction: async () => action('retryAction')() })}
+    />
+  ),
+  play: async () => {
+    await waitFor(() => expect(screen.getByText(/could not be found/)).toBeVisible(), { timeout: RESULT_TIMEOUT_MS });
+    await expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+  },
 };
 
 /**

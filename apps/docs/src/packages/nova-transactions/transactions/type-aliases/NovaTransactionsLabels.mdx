@@ -17,7 +17,7 @@ This type defines structured labels for wallet modals, transaction statuses, toa
 
 > **actions**: `object`
 
-Defined in: [i18n/types.ts:183](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-transactions/src/i18n/types.ts#L183)
+Defined in: [i18n/types.ts:181](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-transactions/src/i18n/types.ts#L181)
 
 Labels for common action buttons/links.
 
@@ -37,7 +37,31 @@ Text for a generic "Close" action.
 
 > **copy**: `string`
 
-Text for a "Copy" action (e.g., copy address or hash).
+Label of the button that copies an address (default: `Copy address`).
+
+#### copyHash
+
+> **copyHash**: `string`
+
+Label of the button that copies a hash: of a transaction, of its replacement, a Solana blockhash (default: `Copy hash`).
+
+#### copyJson
+
+> **copyJson**: `string`
+
+Label of the button that copies a block of JSON, such as the payload of a transaction (default: `Copy JSON`).
+
+#### copyKey
+
+> **copyKey**: `string`
+
+Label of the button that copies the key a transaction is tracked by (default: `Copy key`).
+
+#### copySlot
+
+> **copySlot**: `string`
+
+Label of the button that copies the slot of a Solana transaction (default: `Copy slot`).
 
 #### replacementFailed
 
@@ -81,7 +105,7 @@ Text for a link to view the transaction on a block explorer.
 
 > **hashLabels**: `object`
 
-Defined in: [i18n/types.ts:88](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-transactions/src/i18n/types.ts#L88)
+Defined in: [i18n/types.ts:86](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-transactions/src/i18n/types.ts#L86)
 
 Labels for different types of transaction hashes/keys.
 
@@ -198,12 +222,6 @@ Text for a pending transaction.
 
 Text for a replaced transaction (e.g., sped up).
 
-#### reverted
-
-> **reverted**: `string`
-
-Text for a reverted transaction.
-
 #### spedUp
 
 > **spedUp**: `string`
@@ -252,7 +270,7 @@ of the validation errors, `validationError.region`: two regions of a page with o
 
 > **trackedTxButton**: `object`
 
-Defined in: [i18n/types.ts:170](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-transactions/src/i18n/types.ts#L170)
+Defined in: [i18n/types.ts:168](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-transactions/src/i18n/types.ts#L168)
 
 Labels for the main transaction action button.
 
@@ -344,12 +362,6 @@ Label for the "succeed" or final step.
 
 Label for a button to retry a transaction.
 
-#### title
-
-> **title**: `string`
-
-The main title of the tracking modal.
-
 ***
 
 ### transaction
@@ -402,7 +414,7 @@ The title of a transaction with none.
 
 > **transactionDetails**: `object`
 
-Defined in: [i18n/types.ts:204](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-transactions/src/i18n/types.ts#L204)
+Defined in: [i18n/types.ts:210](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-transactions/src/i18n/types.ts#L210)
 
 Labels for the detailed transaction view.
 
@@ -436,12 +448,6 @@ Label for the confirmations count.
 
 Label for the connector type.
 
-#### context
-
-> **context**: `string`
-
-Label for the context block.
-
 #### contextTitle
 
 > **contextTitle**: `string`
@@ -471,12 +477,6 @@ Label for the Error Context.
 > **evmTitle**: `string`
 
 Label for the EVM section title.
-
-#### executionData
-
-> **executionData**: `string`
-
-Label for the execution data section.
 
 #### fee
 
@@ -549,12 +549,6 @@ Label for the network name.
 > **nonce**: `string`
 
 Label for the nonce.
-
-#### payload
-
-> **payload**: `string`
-
-Label for the payload data section.
 
 #### recentBlockhash
 
@@ -728,7 +722,7 @@ The title for the transaction history section.
 
 > **txError**: `object`
 
-Defined in: [i18n/types.ts:121](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-transactions/src/i18n/types.ts#L121)
+Defined in: [i18n/types.ts:119](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-transactions/src/i18n/types.ts#L119)
 
 Labels for the transaction error block.
 
@@ -737,6 +731,12 @@ Labels for the transaction error block.
 > **copied**: `string`
 
 Confirmation text shown after copying an error message.
+
+#### copy
+
+> **copy**: `string`
+
+Label of the button that copies the error message (default: `Copy error`).
 
 #### title
 
@@ -750,7 +750,7 @@ The title for the error details section.
 
 > **txInfo**: `object`
 
-Defined in: [i18n/types.ts:112](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-transactions/src/i18n/types.ts#L112)
+Defined in: [i18n/types.ts:110](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-transactions/src/i18n/types.ts#L110)
 
 Labels for the transaction information block.
 

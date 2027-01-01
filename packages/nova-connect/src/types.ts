@@ -42,5 +42,7 @@ export interface AllChainConfigs {
 
 /**
  * Alias of {@link AllChainConfigs}.
+ *
+ * @internal
  */
 export type InitialChains = AllChainConfigs;

@@ -7,7 +7,7 @@ import { cn, getChainName, NetworkIcon, StatusEdge, StatusEdgeProps } from '@tuw
 import { selectAdapterByKey, setChainId } from '@tuwaio/orbit-core';
 import { Transaction, TransactionStatus } from '@tuwaio/pulsar-core';
 import { ComponentType, JSX, ReactNode } from 'react';
-import { ToastContainerProps, ToastContentProps } from 'react-toastify';
+import { ToastContentProps } from 'react-toastify';
 
 import { useNovaTransactionsError } from '../providers/NovaTransactionsErrorContext';
 import { useLabels } from '../providers/NovaTransactionsLabelsProvider';
@@ -140,8 +140,6 @@ export type ToastTransactionProps<T extends Transaction> = {
   customization?: ToastTransactionCustomization<T>;
   /** Accepted because `react-toastify` passes it to toast content; not used by the component. */
   closeToast?: ToastContentProps['closeToast'];
-  /** Accepted for compatibility; not used by the component. */
-  toastProps?: ToastContainerProps;
 } & Pick<NovaTransactionsProviderProps<T>, 'adapter' | 'connectedWalletAddress'>;
 
 const DefaultSpeedUpButton = ({ onClick, children, className }: ToastTransactionActionButtonProps) => (

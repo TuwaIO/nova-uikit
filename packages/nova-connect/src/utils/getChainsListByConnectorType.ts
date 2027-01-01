@@ -5,6 +5,8 @@ import { getChainAdapter } from './adapters/registry';
 
 /**
  * Parameters of {@link getChainsListByConnectorType}.
+ *
+ * @internal
  */
 export interface GetChainsListByConnectorTypeParams extends InitialChains {
   /** Connector type whose network is used, for example `evm:metamask` */
@@ -50,6 +52,7 @@ function getFallbackChains(adapterType: OrbitAdapter, config: AllChainConfigs): 
  *   solanaRPCUrls: { devnet: 'https://api.devnet.solana.com' },
  * }); // ['devnet']
  * ```
+ * @internal
  */
 export function getChainsListByConnectorType(params: GetChainsListByConnectorTypeParams): (string | number)[] {
   const { connectorType, chains, ...config } = params;
@@ -79,6 +82,7 @@ export function getChainsListByConnectorType(params: GetChainsListByConnectorTyp
  *
  * @param chains - Chain identifiers.
  * @returns `true` when the list is not empty and has only numbers.
+ * @internal
  */
 export function isEvmChainList(chains: (string | number)[]): boolean {
   const adapter = getChainAdapter(OrbitAdapter.EVM);
@@ -93,6 +97,7 @@ export function isEvmChainList(chains: (string | number)[]): boolean {
  *
  * @param chains - Chain identifiers.
  * @returns `true` when the list is not empty and has only strings.
+ * @internal
  */
 export function isSolanaChainList(chains: (string | number)[]): boolean {
   const adapter = getChainAdapter(OrbitAdapter.SOLANA);
@@ -116,6 +121,7 @@ export function isSolanaChainList(chains: (string | number)[]): boolean {
  * // ['solana:mainnet', 'solana:devnet']
  * getWalletChains({}); // undefined
  * ```
+ * @internal
  */
 export function getWalletChains(connection: unknown): ChainIdentifierArray | undefined {
   if (!connection || typeof connection !== 'object' || !('connectedWallet' in connection)) return undefined;

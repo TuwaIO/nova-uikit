@@ -6,7 +6,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 > **ImpersonateFormCustomization** = `object`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx:146](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx#L146)
+Defined in: [packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx:161](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx#L161)
 
 Customization options of [ImpersonateForm](?path=/docs/packages-nova-connect-components-variables-impersonateform--docs).
 
@@ -16,7 +16,7 @@ Customization options of [ImpersonateForm](?path=/docs/packages-nova-connect-com
 
 > `optional` **classNames?**: `object`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx:163](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx#L163)
+Defined in: [packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx:180](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx#L180)
 
 Custom class name generators
 
@@ -86,6 +86,18 @@ Returns the classes of the label, instead of the default ones.
 
 The classes.
 
+#### readOnlyNotice?
+
+> `optional` **readOnlyNotice?**: () => `string`
+
+Returns the classes of the view-only notice, instead of the default ones.
+
+##### Returns
+
+`string`
+
+The classes.
+
 #### resolvedAddress?
 
 > `optional` **resolvedAddress?**: () => `string`
@@ -116,43 +128,49 @@ The classes.
 
 > `optional` **components?**: `object`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx:148](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx#L148)
+Defined in: [packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx:163](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx#L163)
 
 Custom components
 
 #### Container?
 
-> `optional` **Container?**: `ComponentType`\<[`ImpersonatedFormContainerProps`](?path=/docs/packages-nova-connect-components-type-aliases-impersonatedformcontainerprops--docs)\>
+> `optional` **Container?**: `ComponentType`\<[`ImpersonateFormContainerProps`](?path=/docs/packages-nova-connect-components-type-aliases-impersonateformcontainerprops--docs)\>
 
 Custom container wrapper
 
 #### ErrorMessage?
 
-> `optional` **ErrorMessage?**: `ComponentType`\<[`ImpersonatedFormErrorMessageProps`](?path=/docs/packages-nova-connect-components-type-aliases-impersonatedformerrormessageprops--docs)\>
+> `optional` **ErrorMessage?**: `ComponentType`\<[`ImpersonateFormErrorMessageProps`](?path=/docs/packages-nova-connect-components-type-aliases-impersonateformerrormessageprops--docs)\>
 
 Custom error message component
 
 #### Input?
 
-> `optional` **Input?**: `ComponentType`\<[`ImpersonatedFormInputProps`](?path=/docs/packages-nova-connect-components-type-aliases-impersonatedforminputprops--docs)\>
+> `optional` **Input?**: `ComponentType`\<[`ImpersonateFormInputProps`](?path=/docs/packages-nova-connect-components-type-aliases-impersonateforminputprops--docs)\>
 
 Custom input component
 
 #### Label?
 
-> `optional` **Label?**: `ComponentType`\<[`ImpersonatedFormLabelProps`](?path=/docs/packages-nova-connect-components-type-aliases-impersonatedformlabelprops--docs)\>
+> `optional` **Label?**: `ComponentType`\<[`ImpersonateFormLabelProps`](?path=/docs/packages-nova-connect-components-type-aliases-impersonateformlabelprops--docs)\>
 
 Custom label component
 
+#### ReadOnlyNotice?
+
+> `optional` **ReadOnlyNotice?**: `ComponentType`\<[`ImpersonateFormReadOnlyNoticeProps`](?path=/docs/packages-nova-connect-components-type-aliases-impersonateformreadonlynoticeprops--docs)\>
+
+Custom view-only notice component shown for Solana impersonation
+
 #### ResolvedAddress?
 
-> `optional` **ResolvedAddress?**: `ComponentType`\<[`ImpersonatedFormResolvedAddressProps`](?path=/docs/packages-nova-connect-components-type-aliases-impersonatedformresolvedaddressprops--docs)\>
+> `optional` **ResolvedAddress?**: `ComponentType`\<[`ImpersonateFormResolvedAddressProps`](?path=/docs/packages-nova-connect-components-type-aliases-impersonateformresolvedaddressprops--docs)\>
 
 Custom resolved address display component
 
 #### ResolvingStatus?
 
-> `optional` **ResolvingStatus?**: `ComponentType`\<[`ImpersonatedFormResolvingStatusProps`](?path=/docs/packages-nova-connect-components-type-aliases-impersonatedformresolvingstatusprops--docs)\>
+> `optional` **ResolvingStatus?**: `ComponentType`\<[`ImpersonateFormResolvingStatusProps`](?path=/docs/packages-nova-connect-components-type-aliases-impersonateformresolvingstatusprops--docs)\>
 
 Custom resolving status component
 
@@ -162,7 +180,7 @@ Custom resolving status component
 
 > `optional` **config?**: `object`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx:253](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx#L253)
+Defined in: [packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx:276](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx#L276)
 
 Configuration options
 
@@ -202,7 +220,7 @@ Custom validation configuration
 
 > `optional` **handlers?**: `object`
 
-Defined in: [packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx:205](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx#L205)
+Defined in: [packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx:228](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/components/ConnectModal/ImpersonatedForm.tsx#L228)
 
 Custom event handlers
 

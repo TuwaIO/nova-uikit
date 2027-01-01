@@ -6,15 +6,15 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 > **useWalletRestoring**(`isConnected`): `boolean`
 
-Defined in: [packages/nova-connect/src/hooks/useWalletRestoring.ts:47](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useWalletRestoring.ts#L47)
+Defined in: [packages/nova-connect/src/hooks/useWalletRestoring.ts:49](https://github.com/TuwaIO/nova-uikit/blob/main/packages/nova-connect/src/hooks/useWalletRestoring.ts#L49)
 
 Whether Satellite Connect may still be restoring the last wallet after a page load, so that the interface shows a
 neutral state instead of the connect prompt, which the restored wallet would replace a moment later.
 
 It is `true` on the server and during hydration (the storage of the browser is not read there), then only while a
 last connection is stored (`orbit-core:lastConnectedConnector`, in `sessionStorage` or `localStorage`) and the
-restore has not finished (`isAutoConnectFinished` of the Satellite Connect store), for at most
-[WALLET\_RESTORE\_WAIT\_MS](?path=/docs/packages-nova-connect-connect-variables-wallet-restore-wait-ms--docs) after mounting. It is never `true` with a connected wallet.
+restore has not finished (`isAutoConnectFinished` of the Satellite Connect store), for at most 5 seconds after
+mounting. It is never `true` with a connected wallet.
 
 Side effects: reads the last connection from the storage of the browser when it renders (through
 `lastConnectedConnectorHelpers` of `@tuwaio/orbit-core`, which writes nothing) and starts one timer after mounting.

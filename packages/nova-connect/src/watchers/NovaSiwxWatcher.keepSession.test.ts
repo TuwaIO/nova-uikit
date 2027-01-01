@@ -109,6 +109,8 @@ describe('NovaSiwxWatcher', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    // One tab, and no locks of the browser to ask about others: `NovaSiwxWatcher.otherTabs.test.ts` has those
+    vi.stubGlobal('navigator', {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     activeConnection = undefined;
     isAutoConnectFinished = true;
@@ -118,6 +120,7 @@ describe('NovaSiwxWatcher', () => {
   afterEach(() => {
     unmount();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   describe('a rejected sign-in of another account', () => {
