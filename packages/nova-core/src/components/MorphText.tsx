@@ -106,10 +106,12 @@ function Letters({
 /** The old version fading out over the new one, for a text that takes several lines. */
 function Crossfade({ from, textRef }: { from: string; textRef: RefObject<HTMLSpanElement | null> }) {
   useLayoutEffect(() => {
-    textRef.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], {
-      duration: MORPH_SECONDS * 1000,
-      easing: 'ease-out',
-    });
+    const text = textRef.current;
+    if (!text?.animate) return;
+    // A style of its own meanwhile, past a fault of Chrome: `dialogFrameHeight.ts` tells of it
+    text.style.setProperty('will-change', 'opacity');
+    const fade = text.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MORPH_SECONDS * 1000, easing: 'ease-out' });
+    fade.onfinish = () => text.style.removeProperty('will-change');
   }, [textRef]);
 
   return (

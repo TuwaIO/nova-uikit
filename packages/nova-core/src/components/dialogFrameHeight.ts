@@ -32,8 +32,8 @@ export type WatchDialogFrameHeightParams = {
  * - No animation when the user prefers reduced motion (`prefers-reduced-motion: reduce`), or without the Web Animations
  *   API.
  *
- * Side effects: observes `content` with a `ResizeObserver` and runs animations on `frame` until the returned function
- * is called. Does nothing without `ResizeObserver` (server rendering, old browsers).
+ * Side effects: observes `content` with a `ResizeObserver` and runs animations on `frame` (with `will-change: height`
+ * meanwhile) until the returned function is called. Does nothing without `ResizeObserver` (server rendering, old browsers).
  *
  * @param params - The frame and its content.
  * @param params.frame - The element that clips the content; its height is animated.
@@ -60,6 +60,12 @@ export function watchDialogFrameHeight({
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  const stop = () => {
+    growth?.cancel();
+    growth = undefined;
+    frame.style.removeProperty('will-change');
+  };
+
   const observer = new ResizeObserver(() => {
     // `offsetHeight` is the height of the layout, without the scale of the opening animation of the dialog
     const next = content.offsetHeight;
@@ -70,21 +76,24 @@ export function watchDialogFrameHeight({
     // The height on screen: during a growth, the animated height of the frame. A growth that has finished (its
     // `finish` event may not be handled yet) no longer holds the frame, which already has the height of the new content
     const current = growth?.playState === 'running' ? frame.offsetHeight : previous;
-    growth?.cancel();
-    growth = undefined;
+    stop();
     if (next <= current || prefersReducedMotion() || typeof frame.animate !== 'function') return;
 
+    // Chrome (159) keeps the style an element had as it was animated, and gives it back with the next animation once the object
+    // of the first is collected: what the element inherits may have changed meanwhile. The payment window had been under the
+    // window of a wallet, kept its `pointer-events: none` for good, and no button of it took a press. A style the frame gets by
+    // itself, before a growth and off at its end, has Chrome work its style out anew
+    frame.style.setProperty('will-change', 'height');
     const animation = frame.animate([{ height: `${current}px` }, { height: `${next}px` }], { duration, easing });
     growth = animation;
     animation.onfinish = () => {
-      if (growth === animation) growth = undefined;
+      if (growth === animation) stop();
     };
   });
   observer.observe(content);
 
   return () => {
     observer.disconnect();
-    growth?.cancel();
-    growth = undefined;
+    stop();
   };
 }

@@ -135,6 +135,9 @@ describe('watchDialogFrameHeight', () => {
     keyframes: Keyframe[];
     options: KeyframeAnimationOptions;
     playState: AnimationPlayState;
+    /** The style of its own the frame had as the animation began. */
+    styled: string | undefined;
+    onfinish?: () => void;
   };
 
   const setup = ({ reduceMotion = false } = {}) => {
@@ -152,10 +155,16 @@ describe('watchDialogFrameHeight', () => {
     );
     vi.stubGlobal('window', { matchMedia: () => ({ matches: reduceMotion }) });
     const animations: Animation[] = [];
+    const styles: Record<string, string> = {};
     const frame = {
       offsetHeight: 0,
+      style: {
+        setProperty: (name: string, value: string) => (styles[name] = value),
+        removeProperty: (name: string) => delete styles[name],
+      },
       animate: vi.fn((keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
-        const animation: Animation = { cancel: vi.fn(), keyframes, options, playState: 'running' };
+        const styled = styles['will-change'];
+        const animation: Animation = { cancel: vi.fn(), keyframes, options, playState: 'running', styled };
         animations.push(animation);
         return animation;
       }),
@@ -171,7 +180,7 @@ describe('watchDialogFrameHeight', () => {
       content.offsetHeight = height;
       report();
     };
-    return { frame, animations, resize, stop, disconnect };
+    return { frame, styles, animations, resize, stop, disconnect };
   };
 
   afterEach(() => vi.unstubAllGlobals());
@@ -234,6 +243,45 @@ describe('watchDialogFrameHeight', () => {
     stop();
     expect(disconnect).toHaveBeenCalled();
     expect(animations[0].cancel).toHaveBeenCalled();
+  });
+
+  // Chrome keeps the style an element had as it was animated, and gives it back with the next animation once the object of the
+  // first is collected: a payment window that had been under the window of a wallet kept `pointer-events: none` for good, and
+  // no button of it took a press. A style the element gets by itself has Chrome work its style out anew
+  it('gives the frame a style of its own before each growth, and takes it off at the end', () => {
+    const { styles, animations, resize } = setup();
+    resize(520);
+    expect(animations[0].styled).toBe('height');
+    animations[0].onfinish?.();
+    expect(styles).toEqual({});
+    resize(522);
+    expect(animations[1].styled).toBe('height');
+    animations[1].onfinish?.();
+    expect(styles).toEqual({});
+  });
+
+  it('keeps that style through a growth another one cuts short, whose end may still be reported', () => {
+    const { styles, animations, resize } = setup();
+    resize(520);
+    resize(600);
+    animations[0].onfinish?.();
+    expect(animations[1].styled).toBe('height');
+    expect(styles).toEqual({ 'will-change': 'height' });
+    animations[1].onfinish?.();
+    expect(styles).toEqual({});
+  });
+
+  it('leaves nothing of it when the content shrinks, or the dialog closes, during a growth', () => {
+    const shrinks = setup();
+    shrinks.resize(520);
+    // The height on screen as the content shrinks
+    shrinks.frame.offsetHeight = 500;
+    shrinks.resize(300);
+    expect(shrinks.styles).toEqual({});
+    const closes = setup();
+    closes.resize(520);
+    closes.stop();
+    expect(closes.styles).toEqual({});
   });
 
   it('does nothing without ResizeObserver', () => {
