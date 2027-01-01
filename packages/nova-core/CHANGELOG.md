@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/TuwaIO/nova-uikit/compare/nova-core-v1.0.0...nova-core-v1.0.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **nova-core:** a window that was under another one takes presses again ([#169](https://github.com/TuwaIO/nova-uikit/issues/169)) ([bee83a1](https://github.com/TuwaIO/nova-uikit/commit/bee83a1779f8db7ef6d35c15895062f4d3e5254c))
+
 ## [1.0.0](https://github.com/TuwaIO/nova-uikit/compare/nova-core-v0.17.0...nova-core-v1.0.0) (2027-01-01)
 
 
