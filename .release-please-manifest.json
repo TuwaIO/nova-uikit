@@ -1,6 +1,6 @@
 {
   "packages/nova-connect": "1.0.0",
-  "packages/nova-core": "1.0.0",
+  "packages/nova-core": "1.0.1",
   "packages/nova-icons": "1.0.0",
   "packages/nova-transactions": "1.0.0"
 }
